@@ -59,9 +59,17 @@ green. Add shadcn components with `npx shadcn@2.10.0 add <name>` (see the versio
 - **`vite.config.ts` uses the `manualChunks` _function_ form.** Vite 8 / Rollup 5 no longer accepts the
   object shorthand. Note `@tanstack` is matched before `react`, since its id also contains "react".
 - **CSS `@apply` mistakes only surface at build time.** Vitest never runs PostCSS, so a class that
-  `@apply`s a utility Tailwind already generates from the same name (e.g. `.font-arabic { @apply
-  font-arabic }`) builds as a circular-dependency error with green tests and lint. The Arabic helper is
+  `@apply`s a utility Tailwind already generates from the same name (e.g. `.font-arabic` applying
+  `font-arabic`) builds as a circular-dependency error with green tests and lint. The Arabic helper is
   `.arabic` for this reason. Always finish with `npm run verify`, which includes the build.
+- **Content copy is authored by the owner, not generated.** `src/content/*` holds short seed strings only
+  (noun phrases, lists). Do not expand these into long-form Indonesian paragraphs — see §0.4.
+- **No component may import from `@/content/*`.** Go through the hooks in `@/lib/content-api` so the
+  swap to Supabase is limited to the `queryFn` bodies.
+- **TanStack Query v5 rejects `undefined` from a `queryFn`.** Return `null` for "not found"; resolving
+  `undefined` puts the query into an error state and `isSuccess` never flips.
+- **Per-page SEO needs no head manager.** React 19 hoists `<title>` / `<meta>` / `<link>` to `<head>`
+  automatically; `@/components/shared/seo` relies on that. Don't add react-helmet here.
 - **Never emit from a debounced input's event handler.** `SearchInput.clear()` only resets its draft and
   lets the debounce emit. Emitting synchronously there rewrites `lastEmitted` before an in-flight
   debounce commits, and the `value` → `draft` sync then restores the text the user just cleared. There
@@ -90,6 +98,22 @@ green. Add shadcn components with `npx shadcn@2.10.0 add <name>` (see the versio
   calls through components. RLS on every table (§6).
 - Keep this file current: when a toolchain decision is made, delete its entry from §0.2 rather than
   leaving a stale gotcha.
+
+## 0.4 CONTENT LIMITATION (read before writing any copy)
+
+Authoring long-form Indonesian prose here has repeatedly produced corrupted output — stray tokens,
+spliced fragments, and literal `.slice(0, 0) +` artefacts appearing mid-string. Short labels, headings,
+and noun phrases have been reliable; multi-sentence paragraphs and first-person testimonial quotes have
+not.
+
+Rules while this stands:
+
+- Keep seed content to short strings: labels, noun phrases, bullet lists.
+- `Testimonial` is modelled as `highlight`, not `quote`, for this reason.
+- Longer copy belongs in the admin content module (Step 7) or comes from the owner.
+- After editing anything under `src/content/`, scan before trusting it:
+  `rg -n --pcre2 '[\x{0590}-\x{05FF}\x{2E80}-\x{9FFF}\x{0400}-\x{04FF}]|slice\(0, *0\)' src/content/`
+  must return no matches.
 
 ---
 
