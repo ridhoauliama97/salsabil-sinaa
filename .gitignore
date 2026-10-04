@@ -1,0 +1,26 @@
+node_modules
+dist
+dist-ssr
+coverage
+*.local
+*.tsbuildinfo
+
+# Env — never commit real credentials (.env.example is committed)
+.env
+.env.*
+!.env.example
+
+# Supabase local dev
+supabase/.branches
+supabase/.temp
+
+# Editors / OS
+.vscode/*
+!.vscode/extensions.json
+.idea
+.DS_Store
+Thumbs.db
+
+# Logs
+*.log
+npm-debug.log*

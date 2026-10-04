@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="id" class="scroll-smooth">
+  <head>
+    <meta charset="UTF-8" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#15803d" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#0d1512" media="(prefers-color-scheme: dark)" />
+    <title>Rumah Tahfiz Qur'an Salsabil Sinaa</title>
+    <meta
+      name="description"
+      content="Rumah Tahfiz Qur'an Salsabil Sinaa — mendidik generasi muda Islam yang bertaqwa, berilmu dan beramal sholeh. Program RA, TPA, MDA, dan Tahfiz."
+    />
+    <script>
+      // Apply the persisted theme before first paint so dark-mode users never
+      // see a flash of the light palette. Mirrors ThemeProvider + THEME_STORAGE_KEY.
+      (function () {
+        try {
+          var stored = localStorage.getItem("salsabil-theme");
+          var dark =
+            stored === "dark" ||
+            (stored !== "light" && window.matchMedia("(prefers-color-scheme: dark)").matches);
+          document.documentElement.classList.toggle("dark", dark);
+          document.documentElement.style.colorScheme = dark ? "dark" : "light";
+        } catch (error) {
+          // localStorage unavailable — fall through to the light theme.
+        }
+      })();
+    </script>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

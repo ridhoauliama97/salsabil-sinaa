@@ -1,0 +1,200 @@
+# Project Instructions
+
+Build a production-ready Management Information System web app for "Rumah Tahfiz Qur'an Salsabil Sinaa", an Islamic Qur'an memorization school with 3 units: RA (Raudhatul Athfal), TPA, and MDA (Madrasah Diniyah Awaliyah). All UI text MUST be in Bahasa Indonesia.
+School tagline: "Mendidik Generasi Muda Islam yang Bertaqwa, Berilmu dan Beramal Sholeh". Use the school logo in the navbar, login page, favicon, and footer.
+
+---
+
+## 0. REPO STATE & ACTIVE GATE (read first)
+
+**Status: Step 1 (design system + shared components + layouts) is built.** Git initialised; see
+`src/components/shared/` for the shared library and `src/layouts/` for the three shells.
+
+- A discarded prototype exists at `../salsabil-sinaa.zip` (extracts to `salsabil-sinaa/`, Steps 1–3).
+  **Owner decision: fresh Vite scaffold from scratch — do NOT copy its code.** Reference only:
+  - its `public/logo.jpg` (150x150 JPEG) may be the school logo — confirm with the user before adopting.
+  - its `supabase/schema.sql` has a usable `profiles` / `user_roles` / `has_role()` RLS baseline.
+- Decisions already made (do not re-litigate): scaffold fresh; include **ESLint + Prettier + Vitest**.
+- **Only Step 1 is authorized.** Pages other than the Beranda hero, Login and the Admin dashboard are
+  `Segera` placeholders driven by the route table — do not build them without being asked.
+
+## 0.1 COMMANDS
+
+| Task           | Command                                                                     |
+| -------------- | --------------------------------------------------------------------------- |
+| dev server     | `npm run dev`                                                               |
+| typecheck      | `npm run typecheck`                                                         |
+| lint           | `npm run lint` / `npm run lint:fix`                                         |
+| format         | `npm run format` / `npm run format:check`                                   |
+| tests          | `npm test` (run) · `npm run test:watch` · `npm run test -- <file>` (single) |
+| all four gates | `npm run verify` = lint → typecheck → test → build                          |
+
+`npm test` runs Vitest in non-watch mode so it is safe in verification. Never add a skip flag to get
+green. Add shadcn components with `npx shadcn@2.10.0 add <name>` (see the version pin below).
+
+## 0.2 TOOLCHAIN GOTCHAS (verified while scaffolding)
+
+- **Node on this machine is v25.9.0, which Vite/Vitest/jsdom do not declare support for** (they want
+  `^22.22.2 || ^24.15.0 || >=26.0.0`). `npm install` prints `EBADENGINE` warnings. Everything currently
+  passes, but if you hit odd runtime errors in tooling, switch Node via a version manager first.
+- **TypeScript is pinned to 5.9.x on purpose.** TS 7 is out, but `typescript-eslint` 8.x and the shadcn
+  v2 CLI have not caught up. Do not bump to `typescript@latest` casually.
+- **shadcn CLI is pinned to `shadcn@2.10.0`** — the last release targeting Tailwind v3, which SPEC §2's
+  `tailwind.config` token mapping requires. The current `shadcn` CLI targets Tailwind v4 and will
+  rewrite the config toward v4 conventions.
+- **`tailwind.config` must be a `.js` file, not `.ts`.** The shadcn CLI's preflight only recognises the
+  JS extensions and fails with "No Tailwind CSS configuration found". Our config is ESM (`type: module`)
+  with a JSDoc `@type` annotation.
+- **shadcn's preflight needs a non-empty `src/` before `init` will pass** — it validates that the
+  Tailwind `content` globs match real files. Create `src/index.css` and `src/lib/utils.ts` first.
+- **`shadcn init` is interactive** (asks for component style). `components.json` is committed with
+  `style: "new-york"`, so `shadcn add` runs non-interactively. Keep that file in sync if styles change.
+- **shadcn's generated `ui/sonner.tsx` imports `useTheme` from `next-themes`** — wrong for this Vite app.
+  It has been rewritten to read our own `ThemeProvider`. Re-check it after any `shadcn add sonner`.
+- **`src/components/ui/**` is vendored shadcn source** and is exempt from
+  `react-refresh/only-export-components` (it exports `cva` variants next to components by design).
+  Prefer fixing our own files over editing vendored ones.
+- **Single `tsconfig.json`, no project references.** The split `tsconfig.app.json`/`tsconfig.node.json`
+  layout that Vite ships with hides `compilerOptions.paths` from the shadcn CLI's alias detection.
+- **`vite.config.ts` uses the `manualChunks` _function_ form.** Vite 8 / Rollup 5 no longer accepts the
+  object shorthand. Note `@tanstack` is matched before `react`, since its id also contains "react".
+- **CSS `@apply` mistakes only surface at build time.** Vitest never runs PostCSS, so a class that
+  `@apply`s a utility Tailwind already generates from the same name (e.g. `.font-arabic { @apply
+  font-arabic }`) builds as a circular-dependency error with green tests and lint. The Arabic helper is
+  `.arabic` for this reason. Always finish with `npm run verify`, which includes the build.
+- **Never emit from a debounced input's event handler.** `SearchInput.clear()` only resets its draft and
+  lets the debounce emit. Emitting synchronously there rewrites `lastEmitted` before an in-flight
+  debounce commits, and the `value` → `draft` sync then restores the text the user just cleared. There
+  are regression tests pinning both orderings — don't "optimise" the clear path.
+- **Fonts are self-hosted** via `@fontsource` (SPEC §7). Plus Jakarta Sans loads eagerly from
+  `main.tsx`; Amiri is dynamically imported by `src/lib/fonts.ts` so Arabic text stays code-split.
+- **Env:** only `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY`. Never commit `.env`. Gate Supabase
+  features so the app still boots with creds absent (`supabaseReady`).
+- **Admin bootstrap is manual:** after running schema SQL, the first admin requires an explicit
+  `insert into user_roles (user_id, role) values ('<UUID>', 'admin')`. There is no seed script for it.
+- **Head/meta manager is an open decision:** React Router v7 does not manage `<head>`, but SPEC §3 wants
+  unique title/description/OG per page. Pick one approach in Step 2 and record it here.
+- **The school logo is still a placeholder.** `public/logo.svg` + `public/favicon.svg` are a temporary
+  green/gold mark. Swap in the real logo (SPEC §0) and update `LOGO_SRC` in
+  `src/components/shared/logo.tsx`.
+
+## 0.3 CONVENTIONS
+
+- `/src` root; path alias `@/* -> src/*` in both `vite.config` and `tsconfig`.
+- Design tokens live as CSS variables in `src/index.css` and are the only source of color. No hex or
+  `hsl()` literals in components.
+- Vocabulary: **Santri** (not "murid"), **Ustadz/Ustadzah**, **Musyrif**, **Wali Santri**, **Halaqah**.
+  Units expand as RA / Raudhatul Athfal, TPA, MDA / Madrasah Diniyah Awaliyah. Numbers use Indonesian
+  formatting where user-facing.
+- Keep DB access behind one typed Supabase client + generated DB types; do not sprinkle `supabase.from`
+  calls through components. RLS on every table (§6).
+- Keep this file current: when a toolchain decision is made, delete its entry from §0.2 rather than
+  leaving a stale gotcha.
+
+---
+
+# SPEC
+
+## 1. TECH STACK & ARCHITECTURE
+
+- React + TypeScript + Vite, Tailwind CSS, shadcn/ui (ALL UI components must use shadcn/ui), lucide-react icons.
+- React Router with route-based code splitting (React.lazy + Suspense).
+- TanStack Query for data fetching/caching, React Hook Form + Zod for forms.
+- Supabase for auth, database, storage (Row Level Security on every table).
+- Folder structure: /components/ui, /components/shared, /features/{module}, /pages, /hooks, /lib, /types.
+
+## 2. DESIGN SYSTEM (define first, reuse everywhere)
+
+- Design tokens as CSS variables in index.css, mapped in tailwind.config:
+  - primary: Islamic green (approx. #15803D / emerald-700 family)
+  - accent: warm gold/orange (taken from the logo) for highlights and CTAs
+  - plus secondary, success, warning, destructive, muted, background, foreground, border, radius.
+- Light and dark mode with persisted toggle. Dark mode uses a deep green-tinted neutral, not pure black.
+- Typography: Plus Jakarta Sans (or Inter) for UI. Add an Arabic font (Amiri or Noto Naskh Arabic) with RTL support for Qur'anic text (surah names, ayat, Bismillah).
+- 8px spacing grid, consistent radius, soft shadows, visible focus rings.
+- Subtle, tasteful Islamic geometric pattern as a background accent on hero and footer (SVG, lightweight).
+- Reusable shared components: PageHeader, StatCard, DataTable (sorting, filtering, pagination, column visibility), EmptyState, ConfirmDialog, FormField, StatusBadge, SearchInput, FileUpload, Breadcrumbs, SectionTitle, ProgressRing (for juz progress).
+- Never hardcode colors; use tokens only. WCAG AA contrast, aria-labels, semantic HTML.
+
+## 3. PUBLIC WEBSITE
+
+Sticky responsive navbar (becomes a Sheet menu on mobile) with a "Login" button:
+Beranda | Tentang | Visi & Misi | Program | Kegiatan | Berita | Galeri | PPDB | Kontak.
+
+- **Beranda**: hero (logo, school name, tagline, Bismillah in Arabic, CTA "Daftar Santri Baru" and "Pelajari Program"), statistics with count-up animation (santri, ustadz/ustadzah, halaqah, hafidz/hafidzah), program cards (RA, TPA, MDA), featured kegiatan, latest news (3 cards), testimonials from wali santri, CTA banner, footer.
+- **Tentang**: history, school profile, facilities, greeting from the leader (pimpinan), list of ustadz/ustadzah.
+- **Visi & Misi**: vision, mission list, goals, values.
+- **Program**: detail RA, TPA, MDA, and the tahfiz program (method, target hafalan, schedule, age range, tuition info).
+- **Kegiatan**: filterable grid (Tahfiz, Ibadah, Pembelajaran, Event/Lomba) with detail page.
+- **Berita**: list with pagination + detail page.
+- **Galeri**: masonry grid with lightbox.
+- **PPDB**: info, requirements, flow, and an online registration form (Zod-validated).
+- **Kontak**: contact form saved to DB, address, phone/WhatsApp button, email, embedded map.
+- Footer: quick links, contact, social media, copyright.
+- All content dynamic from database (editable in admin) with realistic Indonesian seed data.
+- SEO: unique title/meta description per page, Open Graph tags, semantic headings.
+
+## 4. AUTH & ROLES
+
+- Supabase Auth (email + password), login, forgot/reset password.
+- Roles in a separate `user_roles` table (never on profiles): admin, ustadz, wali_santri. Use a security-definer `has_role()` function for RLS.
+- Protected routes with role-based guards. Build the full Admin dashboard now; structure the code so Ustadz and Wali Santri dashboards can be added later.
+
+## 5. ADMIN DASHBOARD
+
+Layout: collapsible shadcn Sidebar (icons + labels, grouped sections, active state), top bar (global search, notifications, theme toggle, user dropdown), breadcrumbs, responsive (drawer on mobile).
+
+Modules:
+
+1. **Dashboard**: StatCards (total santri per unit, ustadz, halaqah, kehadiran hari ini, tagihan belum lunas), charts via recharts (attendance trend, santri per unit, total setoran hafalan per bulan), recent activities, latest announcements, quick actions.
+2. **Data Santri**: CRUD, search/filter (unit RA/TPA/MDA, halaqah, status aktif/lulus/nonaktif, angkatan), photo upload, detail profile with wali info, export CSV.
+3. **Data Ustadz/Ustadzah & Staf**: CRUD, unit and halaqah assignment, detail profile.
+4. **Unit & Kelas**: manage RA, TPA, MDA classes, wali kelas, roster, capacity.
+5. **Halaqah**: CRUD tahfiz groups, assign musyrif/ustadz, assign santri, schedule.
+6. **Hafalan (Tahfiz)**: record daily setoran per santri: type (Ziyadah / Murojaah / Tilawah), surah, ayat from-to, juz, quality status (Lancar / Cukup / Perlu Diulang), ustadz notes. Per-santri progress view: total juz, surah checklist (use the 114 surah list), ProgressRing, history timeline. Target hafalan per santri/halaqah. Recap per halaqah and per month.
+7. **Materi MDA/TPA** (non-graded): simple tracking of Iqra/Jilid level or lesson progress per santri (no scores).
+8. **Jadwal Kegiatan**: weekly timetable grid per unit/halaqah/ustadz (halaqah subuh, sekolah, murojaah, ibadah, etc.) with conflict detection.
+9. **Absensi**: daily attendance per unit/halaqah (hadir/izin/sakit/alpha) for santri and ustadz, recap per month, export.
+10. **Tahun Ajaran**: manage active academic year.
+11. **Keuangan (SPP)**: billing types (SPP bulanan, pendaftaran, seragam, kegiatan), invoice generation per santri/month, payment recording (tunai/transfer), payment proof upload, status (Lunas/Belum/Sebagian), arrears list, monthly income summary, printable receipt (kwitansi).
+12. **PPDB**: view online registrations, review documents, status (Baru/Diproses/Diterima/Ditolak), convert accepted applicant to santri in one click.
+13. **Pengumuman**: CRUD with target audience and publish date.
+14. **Manajemen Konten Website**: berita, kegiatan, galeri, profil, visi misi, program, kontak, testimoni.
+15. **Manajemen Pengguna**: users, roles, activate/deactivate.
+16. **Pengaturan**: school identity, logo, address, bank account info for payments, academic settings.
+17. **Log Aktivitas**: audit trail of admin actions.
+
+Every module includes: DataTable, search, filters, pagination, create/edit in Dialog or Sheet, delete with ConfirmDialog, Zod validation with inline errors, toast feedback (sonner), loading skeletons, EmptyState.
+
+## 6. DATABASE
+
+Normalized Supabase tables with foreign keys, indexes on filtered columns, created_at/updated_at, and RLS:
+profiles, user_roles, students, guardians, teachers, units, classes, halaqah, halaqah_members, surahs (114 rows seeded), memorization_records, memorization_targets, lesson_progress, schedules, attendances, academic_years, fee_types, invoices, payments, admissions, announcements, news, activities, gallery, programs, testimonials, contact_messages, school_settings, audit_logs.
+Seed realistic Indonesian dummy data.
+
+## 7. PERFORMANCE (strict)
+
+- Route-level code splitting; lazy-load charts, lightbox, heavy components.
+- Images: WebP/AVIF, loading="lazy", explicit width/height (no layout shift), responsive srcset, skeleton placeholders; hero image eager + preloaded. Compress uploads client-side before sending to Supabase Storage.
+- Server-side pagination on all tables; select only needed columns.
+- TanStack Query: sensible staleTime, caching, hover prefetch on key routes.
+- Debounce search (300ms); virtualize lists >100 rows.
+- Self-hosted/system fonts with font-display: swap; load the Arabic font subset only where needed.
+- Tree-shake imports, avoid heavy libraries, memoize expensive components.
+- Targets: Lighthouse Performance ≥ 90, Accessibility ≥ 95, SEO ≥ 95, CLS < 0.1.
+
+## 8. UX RULES
+
+- Mobile-first, responsive from 320px to 1920px (many wali santri use phones).
+- Clear visual hierarchy, one primary action per screen, primary task within 2 clicks of the sidebar.
+- Always show loading, empty, and error states; confirm destructive actions.
+- Plain-language Indonesian labels and helpful placeholders.
+- Hafalan input must be fast: pick santri → surah → ayat range → status → save, optimized for quick repeated entry.
+- Forms: logical grouping, inline validation, disabled submit while loading.
+- Respectful Islamic tone in copy (e.g., "Assalamu'alaikum" greeting on dashboard).
+
+## 9. DELIVERY ORDER
+
+Step 1: design system + shared components + layouts. Step 2: public website. Step 3: auth + roles. Step 4: admin Dashboard, Santri, Ustadz, Unit & Kelas, Halaqah. Step 5: Hafalan, Absensi, Jadwal. Step 6: Keuangan (SPP) and PPDB. Step 7: Pengumuman, Konten Website, Pengguna, Pengaturan, Log. Step 8: performance and accessibility pass. Keep code clean, typed, componentized; no duplicated UI code.
+
+Do ONLY Step 1 first (design system + shared components + layouts). Do not proceed to the next step until I ask.
