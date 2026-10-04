@@ -6,14 +6,26 @@ import { PublicLayout } from "@/layouts/public-layout";
 import { ErrorPage } from "@/pages/error-page";
 import { NotFound } from "@/pages/not-found";
 import { Segera } from "@/pages/segera";
-import { FLAT_ADMIN_NAV, type AdminNavItem } from "@/lib/nav";
+import { ContentModule, ContentOverview } from "@/pages/admin/konten-modul";
+import {
+  ADMIN_CONTENT_MODULES,
+  ADMIN_CONTENT_NAV,
+  FLAT_ADMIN_NAV,
+  type AdminNavItem,
+} from "@/lib/nav";
+
+/** Admin modules that still render the generic placeholder. */
+const PENDING_ADMIN_MODULES: AdminNavItem[] = FLAT_ADMIN_NAV.filter(
+  (item) => !ADMIN_CONTENT_NAV.some((content) => content.to === item.to),
+);
 
 /**
- * Route table (SPEC §3, §7). Every route is `lazy`, so each page lands in its
- * own chunk and the initial download stays small.
+ * Route table (SPEC §3, §7). Every page is code-split so the initial download
+ * stays small.
  *
- * Public and admin routes other than the dashboard are still placeholders —
- * they are built in the later steps of SPEC §9.
+ * Public pages other than Beranda are still placeholders — their content is
+ * authored in the admin modules (`/admin/konten/*`) and filled in as each is
+ * built.
  */
 export const router = createBrowserRouter([
   {
@@ -41,7 +53,7 @@ export const router = createBrowserRouter([
       },
       {
         path: "kegiatan",
-        element: <Segera title="Kegiatan" description="Kegiatan harian, mingguan, dan Lombanya." />,
+        element: <Segera title="Kegiatan" description="Kegiatan harian, mingguan, dan lombanya." />,
       },
       {
         path: "berita",
@@ -79,10 +91,18 @@ export const router = createBrowserRouter([
         index: true,
         lazy: async () => ({ Component: (await import("@/pages/admin/dashboard")).default }),
       },
-      // Placeholder route per admin module — swapped for the real module as its
-      // delivery step arrives.
-      ...FLAT_ADMIN_NAV.filter((item) => item.to !== "/admin").map((item: AdminNavItem) => ({
-        path: item.to.replace(/^\/admin\/?/, ""),
+      {
+        path: "konten",
+        element: <ContentOverview modules={ADMIN_CONTENT_NAV} />,
+      },
+      // One module per public navbar tab (SPEC §5.14).
+      ...ADMIN_CONTENT_MODULES.map((module) => ({
+        path: module.to.slice("/admin/".length),
+        element: <ContentModule tab={module.tab} title={module.label} />,
+      })),
+      // Remaining admin modules, replaced as their delivery step arrives.
+      ...PENDING_ADMIN_MODULES.filter((item) => item.to !== "/admin").map((item) => ({
+        path: item.to.slice("/admin/".length),
         element: <Segera title={item.label} />,
       })),
     ],

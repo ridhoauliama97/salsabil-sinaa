@@ -62,6 +62,10 @@ green. Add shadcn components with `npx shadcn@2.10.0 add <name>` (see the versio
   `@apply`s a utility Tailwind already generates from the same name (e.g. `.font-arabic` applying
   `font-arabic`) builds as a circular-dependency error with green tests and lint. The Arabic helper is
   `.arabic` for this reason. Always finish with `npm run verify`, which includes the build.
+- **Avoid wall-clock assertions in tests.** These run on real timers, so a claim like "the callback was
+  never called" only holds if the action beats the debounce. Assert the timing-independent invariant
+  instead (e.g. "the last value the parent saw is the cleared one"). Flaky tests here have all been
+  over-strict assertions, not product bugs — check which before changing behaviour.
 - **Content copy is authored by the owner, not generated.** `src/content/*` holds short seed strings only
   (noun phrases, lists). Do not expand these into long-form Indonesian paragraphs — see §0.4.
 - **No component may import from `@/content/*`.** Go through the hooks in `@/lib/content-api` so the
