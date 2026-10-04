@@ -37,6 +37,7 @@ local Supabase stack.** Step 2 pages and the remaining admin modules are `Segera
 | all four gates                       | `npm run verify` = lint → typecheck → test → build                          |
 | local Supabase stack + keys          | `npx supabase start`                                                        |
 | re-apply all migrations              | `npx supabase db reset`                                                     |
+| database regression tests            | `npx supabase test db` (26 pgTAP assertions, stack must be running)         |
 | push migrations to the cloud project | `npx supabase db push`                                                      |
 | inspect project state / keys         | `npx supabase status`                                                       |
 
@@ -94,6 +95,16 @@ Cloud setup needs an interactive login, so run these yourself: `npx supabase log
   swap to Supabase is limited to the `queryFn` bodies.
 - **TanStack Query v5 rejects `undefined` from a `queryFn`.** Return `null` for "not found"; resolving
   `undefined` puts the query into an error state and `isSuccess` never flips.
+- **Schema behaviour is covered by pgTAP tests, not by hand.** `supabase/tests/database/schema_test.sql`
+  pins every bug found while building the schema (duplicate gender constraint, schedule conflicts across
+  teacher/room/class/halaqah, invoice status derivation, audit append-only, `anon` isolation) and
+  requires the local stack. Run it after any migration change.
+- **In pgTAP, `throws_ok` compares the SQLSTATE, not the condition name.** Pass `'23514'` for
+  `check_violation`; passing `'check_violation'` fails even when the trigger fires correctly. Watch the
+  planned assertion count too — `select plan(N)` must match the number of assertions exactly.
+- **Verify migrations against the real Supabase stack, not a plain Postgres container.** Plain Postgres
+  lacks `auth.users`/`auth.uid()` and the `anon`/`authenticated` roles, so it proves less and can send you
+  down the wrong path. `npx supabase start` + `npx supabase db reset` + `npx supabase test db` is the loop.
 - **Per-page SEO needs no head manager.** React 19 hoists `<title>` / `<meta>` / `<link>` to `<head>`
   automatically; `@/components/shared/seo` relies on that. Don't add react-helmet here.
 - **Never emit from a debounced input's event handler.** `SearchInput.clear()` only resets its draft and
