@@ -1,0 +1,10 @@
+# Normalise line endings in the repository to LF; check out as LF on Windows too.
+# Without this, git's autocrlf rewrites files on checkout and produces whole-file
+# diffs that have nothing to do with the change.
+* text=auto eol=lf
+
+# Lockfiles and generated assets stay untouched.
+package-lock.json -diff
+*.svg -diff
+*.woff -diff
+*.woff2 -diff
