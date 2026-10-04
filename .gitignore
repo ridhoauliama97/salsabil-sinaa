@@ -5,7 +5,10 @@ coverage
 *.local
 *.tsbuildinfo
 
-# Env — never commit real credentials (.env.example is committed)
+# Env — never commit real credentials.
+#
+# `.env` holds the SUPABASE CLOUD (production) credentials on this machine, so it
+# must stay ignored. `.env.example` is the committed template with empty values.
 .env
 .env.*
 !.env.example

@@ -79,7 +79,7 @@ failure exits non-zero.
 
 **Local development account** (local stack only, meaningless in production):
 `admin@salsabil.test` / `Salsabil123!`, role `admin`. Local `anon`/`service_role` keys are printed by
-`npx supabase start` and go into `.env.local` (git-ignored), never `.env.example`.
+`npx supabase start` and go into `.env` (git-ignored), never `.env.example`.
 
 **`npm run db:reset` deletes this account**, because the `auth.users` row lives in the database it
 recreates. Nothing in a migration creates it, so after every reset you must re-bootstrap before you can
@@ -96,7 +96,7 @@ docker exec supabase_db_salsabil-sinna psql -U postgres -d postgres -c \
 
 **Cloud project:** `krnzemnhialpyefqyzfh`. Linked, and **all 12 migrations are applied** (verified with
 `npx supabase migration list --linked`). Seed counts match `0012_seed.sql`: units 3, academic_years 2,
-teachers 8, classes 6, surahs 114. `.env.local` points at it. The app accepts either
+teachers 8, classes 6, surahs 114. `.env` points at it. The app accepts either
 `VITE_SUPABASE_PUBLISHABLE_KEY` (current dashboard name, key starts with `sb_publishable_`) or the legacy
 `VITE_SUPABASE_ANON_KEY`; `src/lib/supabase.ts` prefers the former.
 
@@ -226,8 +226,11 @@ wali names)` links every Santri to every wali; the link must be an explicit `(sa
   are regression tests pinning both orderings — don't "optimise" the clear path.
 - **Fonts are self-hosted** via `@fontsource` (SPEC §7). Plus Jakarta Sans loads eagerly from
   `main.tsx`; Amiri is dynamically imported by `src/lib/fonts.ts` so Arabic text stays code-split.
-- **Env:** only `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY`. Never commit `.env`. Gate Supabase
-  features so the app still boots with creds absent (`supabaseReady`).
+- **Env:** only `VITE_SUPABASE_URL` and a key — `VITE_SUPABASE_PUBLISHABLE_KEY` (current Supabase
+  naming, preferred) or the legacy `VITE_SUPABASE_ANON_KEY`. Credentials live in `.env`, which holds the
+  **cloud/production** project and is git-ignored; `.env.example` is the committed template. Vite loads
+  `.env` in every mode including `build`, so a deploy must supply these as build-time env vars. Gate
+  Supabase features so the app still boots with creds absent (`supabaseReady`).
 - **Head/meta manager is an open decision:** React Router v7 does not manage `<head>`, but SPEC §3 wants
   unique title/description/OG per page. Pick one approach in Step 2 and record it here.
 - **The school logo is still a placeholder.** `public/logo.svg` + `public/favicon.svg` are a temporary

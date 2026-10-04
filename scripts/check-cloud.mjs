@@ -1,7 +1,7 @@
 /**
  * Reports whether the linked Supabase project has this app's schema and seed.
  *
- * Needs no Docker and no CLI login — only the publishable key from `.env.local`.
+ * Needs no Docker and no CLI login — only the publishable key from `.env`.
  *
  * The important subtlety: with the publishable key you are the `anon` role, and
  * RLS deliberately hides students, guardians, halaqah, invoices and audit_logs.
@@ -53,19 +53,21 @@ function readEnv(file) {
   return values;
 }
 
-const env = { ...readEnv(".env.local"), ...readEnv(".env") };
+// Vite precedence: `.env.local` overrides `.env`, so it is spread last to match
+// what the running app actually sees.
+const env = { ...readEnv(".env"), ...readEnv(".env.local") };
 const url = env.VITE_SUPABASE_URL;
 const key = env.VITE_SUPABASE_PUBLISHABLE_KEY || env.VITE_SUPABASE_ANON_KEY;
 
 if (!url || !key) {
-  console.error("VITE_SUPABASE_URL / publishable key tidak ditemukan di .env.local atau .env.");
+  console.error("VITE_SUPABASE_URL / publishable key tidak ditemukan di .env atau .env.local.");
   process.exit(1);
 }
 
 if (url.includes("127.0.0.1") || url.includes("localhost")) {
   console.error(
     `Env menunjuk ke stack lokal (${url}), bukan project cloud.\n` +
-      "Isi .env.local dengan URL project cloud, atau 'npm run db:start' untuk memakai lokal.",
+      "Isi .env dengan URL project cloud, atau 'npm run db:start' untuk memakai lokal.",
   );
   process.exit(1);
 }
