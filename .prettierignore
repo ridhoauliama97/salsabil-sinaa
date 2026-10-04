@@ -3,3 +3,7 @@ dist
 coverage
 package-lock.json
 *.tsbuildinfo
+
+# Vendored third-party agent skills (installed by `npx skills add`).
+# Reformatting them would create churn on every `skills update`.
+.agents

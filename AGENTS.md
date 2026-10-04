@@ -94,22 +94,35 @@ docker exec supabase_db_salsabil-sinna psql -U postgres -d postgres -c \
   "insert into user_roles (user_id, role) select id,'admin' from auth.users where email='admin@salsabil.test';"
 ```
 
-**Cloud project:** `krnzemnhialpyefqyzfh.supabase.co`. `.env.local` points at it. The app accepts either
+**Cloud project:** `krnzemnhialpyefqyzfh`. Linked, and **all 12 migrations are applied** (verified with
+`npx supabase migration list --linked`). Seed counts match `0012_seed.sql`: units 3, academic_years 2,
+teachers 8, classes 6, surahs 114. `.env.local` points at it. The app accepts either
 `VITE_SUPABASE_PUBLISHABLE_KEY` (current dashboard name, key starts with `sb_publishable_`) or the legacy
-`VITE_SUPABASE_ANON_KEY`; `src/lib/supabase.ts` prefers the former. Note the cloud project had **no
-schema** as of 2026-10-04 — every table query returns `PGRST205` until the migrations are pushed. For
-day-to-day work prefer the local stack (`npm run db:start`, seeded, and `npm run verify:all` covers it).
+`VITE_SUPABASE_ANON_KEY`; `src/lib/supabase.ts` prefers the former.
 
-Linking and pushing needs an interactive login, so run these yourself:
+**Still missing on cloud: the admin user.** `admin@salsabil.test` exists only in the local stack, so
+login against cloud returns `invalid_credentials`. Create it in the dashboard (Authentication → Users →
+Add user, tick auto-confirm), then grant the role via the SQL editor:
 
-```bash
-npx supabase login
-npx supabase link --project-ref krnzemnhialpyefqyzfh
-npm run db:push      # creates all 33 tables and applies the seed
+```sql
+insert into public.user_roles (user_id, role)
+select id, 'admin' from auth.users where email = 'admin@salsabil.test'
+on conflict do nothing;
 ```
 
-`npm run db:start` prints a *local* `service_role` key that is unrelated to the cloud project; do not
-put either in a committed file.
+**RLS hides most tables from the publishable key — this is correct, not a broken seed.** With the
+publishable key you are the `anon` role, and `students`, `guardians`, `halaqah`, `invoices`,
+`audit_logs` etc. return `200 []`. Only a genuinely missing table returns `PGRST205`. Do not "fix" this
+by loosening RLS; verify with a signed-in session instead.
+
+Check the cloud project any time with `npm run db:cloud:check` (no Docker, no CLI login). Add
+credentials for an authenticated pass that confirms the protected rows:
+
+```bash
+SMIS_ADMIN_EMAIL=... SMIS_ADMIN_PASSWORD=... npm run db:cloud:check
+```
+
+For day-to-day work prefer the local stack: `npm run db:start` plus the admin bootstrap snippet above.
 
 **Supabase agent skills** are installed under `.agents/skills/` (`supabase`,
 `supabase-postgres-best-practices`) via `npx skills add supabase/agent-skills`. Load
