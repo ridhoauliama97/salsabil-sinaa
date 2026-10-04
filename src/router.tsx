@@ -16,8 +16,13 @@ import {
 } from "@/lib/nav";
 
 /** Admin modules that still render the generic placeholder. */
+/** Modules with a real page today; the rest still render the placeholder. */
+const IMPLEMENTED_ADMIN_MODULES = new Set(["/admin", "/admin/santri"]);
+
 const PENDING_ADMIN_MODULES: AdminNavItem[] = FLAT_ADMIN_NAV.filter(
-  (item) => !ADMIN_CONTENT_NAV.some((content) => content.to === item.to),
+  (item) =>
+    !IMPLEMENTED_ADMIN_MODULES.has(item.to) &&
+    !ADMIN_CONTENT_NAV.some((content) => content.to === item.to),
 );
 
 /**
@@ -96,6 +101,11 @@ export const router = createBrowserRouter([
           {
             index: true,
             lazy: async () => ({ Component: (await import("@/pages/admin/dashboard")).default }),
+          },
+          {
+            // First fully implemented module (SPEC §5.2); the rest are placeholders.
+            path: "santri",
+            lazy: async () => ({ Component: (await import("@/pages/admin/santri")).default }),
           },
           {
             path: "konten",

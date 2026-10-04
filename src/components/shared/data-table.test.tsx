@@ -1,6 +1,6 @@
 import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import { DataTable, type DataTableColumn } from "@/components/shared/data-table";
 
@@ -62,6 +62,99 @@ function renderedNames() {
     .map((row) => row.querySelector("td")?.textContent ?? "")
     .filter(Boolean);
 }
+
+describe("DataTable in manual (server-side) mode", () => {
+  const MANUAL_COLUMNS: DataTableColumn<Row>[] = [
+    { id: "nama", header: "Nama", sortValue: (row) => row.nama, cell: (row) => row.nama },
+    {
+      id: "juz",
+      header: "Juz",
+      sortValue: (row) => row.juz,
+      align: "right",
+      cell: (row) => row.juz,
+    },
+  ];
+
+  const PAGE: Row[] = [{ id: "a", nama: "Solo", unit: "TPA", juz: 3 }];
+
+  function renderManual(overrides: Record<string, unknown> = {}) {
+    const onPageChange = vi.fn();
+    const onSortChange = vi.fn();
+    const onSearchChange = vi.fn();
+
+    render(
+      <DataTable
+        manual
+        columns={MANUAL_COLUMNS}
+        rows={PAGE}
+        totalRows={45}
+        getRowId={(row) => row.id}
+        caption="Data Santri"
+        searchLabel="Santri"
+        page={2}
+        pageSize={10}
+        onPageChange={onPageChange}
+        onSortChange={onSortChange}
+        onSearchChange={onSearchChange}
+        {...overrides}
+      />,
+    );
+
+    return { onPageChange, onSortChange, onSearchChange };
+  }
+
+  it("renders rows exactly as given, without slicing to the page", () => {
+    renderManual();
+    // A local table would slice page 2 to []; manual mode must show the row.
+    expect(renderedNames()).toEqual(["Solo"]);
+  });
+
+  it("paginates against totalRows, not the page length", () => {
+    renderManual();
+    expect(screen.getByText("Menampilkan 11–20 dari 45 data")).toBeInTheDocument();
+    expect(screen.getByText("2 / 5")).toBeInTheDocument();
+  });
+
+  it("reports page intent instead of paginating locally", async () => {
+    const user = userEvent.setup();
+    const { onPageChange } = renderManual();
+
+    await user.click(screen.getByRole("button", { name: "Berikutnya" }));
+    expect(onPageChange).toHaveBeenCalledWith(3);
+  });
+
+  it("reports sort intent with the next direction", async () => {
+    const user = userEvent.setup();
+    const { onSortChange } = renderManual();
+
+    await user.click(screen.getByRole("button", { name: /Nama/ }));
+    expect(onSortChange).toHaveBeenCalledWith("nama", "asc");
+
+    await user.click(screen.getByRole("button", { name: /Juz/ }));
+    expect(onSortChange).toHaveBeenCalledWith("juz", "asc");
+  });
+
+  it("marks the server-side sort column via aria-sort", () => {
+    renderManual({ sortColumnId: "nama", sortDirection: "desc" });
+    expect(screen.getByRole("columnheader", { name: /Nama/ })).toHaveAttribute(
+      "aria-sort",
+      "descending",
+    );
+  });
+
+  it("reports the debounced search text to the parent", async () => {
+    const user = userEvent.setup();
+    const { onSearchChange } = renderManual();
+
+    await user.type(screen.getByRole("searchbox"), "siti");
+    await waitFor(() => expect(onSearchChange).toHaveBeenCalledWith("siti"));
+  });
+
+  it("shows the empty state when the parent returns no rows", () => {
+    renderManual({ rows: [], totalRows: 0 });
+    expect(screen.getByText("Belum ada data")).toBeInTheDocument();
+  });
+});
 
 describe("DataTable", () => {
   it("renders a caption and all rows", () => {

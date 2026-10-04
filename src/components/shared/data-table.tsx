@@ -67,6 +67,29 @@ export interface DataTableProps<T> {
   /** Extra controls rendered on the right of the toolbar. */
   toolbarExtra?: React.ReactNode;
   className?: string;
+  /**
+   * Delegate filtering, sorting and pagination to the caller (SPEC §7 requires
+   * server-side pagination on admin tables).
+   *
+   * When true the table renders `rows` exactly as given, never slices or
+   * sorts them, and reports intent through the callbacks below. `totalRows`
+   * becomes the denominator of the page count.
+   */
+  manual?: boolean;
+  /** Total rows matching the current filters. Only used when `manual`. */
+  totalRows?: number;
+  page?: number;
+  onPageChange?: (page: number) => void;
+  onPageSizeChange?: (pageSize: number) => void;
+  /** Current server-side sort. Only used when `manual`. */
+  sortColumnId?: string;
+  sortDirection?: "asc" | "desc";
+  onSortChange?: (columnId: string, direction: "asc" | "desc") => void;
+  /**
+   * Receives the debounced search text. Needed in `manual` mode, where the
+   * parent owns the query and the table cannot filter locally.
+   */
+  onSearchChange?: (value: string) => void;
 }
 
 type SortDirection = "asc" | "desc";
@@ -86,9 +109,12 @@ const ALIGN_CLASS = {
  * The table used by every admin module (SPEC §2): sorting, debounced filtering,
  * pagination and column visibility.
  *
- * Filtering/sorting/pagination happen client-side on the `rows` you pass in.
- * When a module needs server-side pagination (SPEC §7), feed it one page of
- * rows and drive the footer with a `DataTable`-agnostic pager of its own.
+ * Two modes:
+ * - default (client-side): filtering, sorting and pagination run here over the
+ *   `rows` you pass in. Fine for small, fully-loaded lists.
+ * - `manual` (server-side): the table renders `rows` untouched and reports intent
+ *   through `onPageChange` / `onSortChange`, using `totalRows` for the count.
+ *   Admin modules use this so a large table is never shipped in full (SPEC §7).
  */
 export function DataTable<T>({
   columns,
@@ -107,22 +133,36 @@ export function DataTable<T>({
   emptyAction,
   toolbarExtra,
   className,
+  manual = false,
+  totalRows,
+  page: controlledPage,
+  onPageChange,
+  onPageSizeChange,
+  sortColumnId,
+  sortDirection,
+  onSortChange,
+  onSearchChange,
 }: DataTableProps<T>) {
   const [query, setQuery] = useState("");
   const [sort, setSort] = useState<SortState | null>(null);
-  const [page, setPage] = useState(1);
-  const [pageSize, setPageSize] = useState(initialPageSize);
+  const [localPage, setLocalPage] = useState(1);
+  const [localPageSize, setLocalPageSize] = useState(initialPageSize);
   const [hiddenColumns, setHiddenColumns] = useState<string[]>(() =>
     columns.filter((column) => column.defaultHidden).map((column) => column.id),
   );
+
+  // In manual mode the parent owns pagination and page size.
+  const page = manual ? (controlledPage ?? 1) : localPage;
+  const pageSize = manual ? initialPageSize : localPageSize;
 
   const visibleColumns = useMemo(
     () => columns.filter((column) => !hiddenColumns.includes(column.id)),
     [columns, hiddenColumns],
   );
 
-  // 1. Filter.
+  // 1. Filter. Skipped in manual mode — the parent already filtered.
   const filteredRows = useMemo(() => {
+    if (manual) return rows;
     const trimmed = query.trim().toLowerCase();
     if (!trimmed) return rows;
 
@@ -139,11 +179,11 @@ export function DataTable<T>({
         .toLowerCase();
       return haystack.includes(trimmed);
     });
-  }, [rows, query, columns, searchFilter]);
+  }, [rows, query, columns, searchFilter, manual]);
 
-  // 2. Sort.
+  // 2. Sort. Skipped in manual mode — Postgres did the sorting.
   const sortedRows = useMemo(() => {
-    if (!sort) return filteredRows;
+    if (manual || !sort) return filteredRows;
     const column = columns.find((candidate) => candidate.id === sort.columnId);
     const sortValue = column?.sortValue;
     if (!sortValue) return filteredRows;
@@ -157,28 +197,42 @@ export function DataTable<T>({
       }
       return String(left).localeCompare(String(right), "id") * factor;
     });
-  }, [filteredRows, sort, columns]);
+  }, [filteredRows, sort, columns, manual]);
 
-  // 3. Paginate.
-  const pageCount = Math.max(1, Math.ceil(sortedRows.length / pageSize));
+  // 3. Paginate. In manual mode `rows` is already a single page.
+  const rowCount = manual ? (totalRows ?? rows.length) : sortedRows.length;
+  const pageCount = Math.max(1, Math.ceil(rowCount / pageSize));
 
   // Clamp when the result set shrinks underneath us (filtering, deletion).
   useEffect(() => {
-    if (page > pageCount) setPage(pageCount);
-  }, [page, pageCount]);
+    if (page <= pageCount) return;
+    if (manual) onPageChange?.(pageCount);
+    else setLocalPage(pageCount);
+  }, [page, pageCount, manual, onPageChange]);
 
   const pageRows = useMemo(() => {
+    if (manual) return sortedRows;
     const start = (page - 1) * pageSize;
     return sortedRows.slice(start, start + pageSize);
-  }, [sortedRows, page, pageSize]);
+  }, [sortedRows, page, pageSize, manual]);
 
+  // Third click clears the sort; in manual mode we never offer "cleared" because
+  // the parent needs a concrete column to order by.
   const toggleSort = (columnId: string) => {
+    if (manual) {
+      const nextDirection: SortDirection =
+        sortColumnId === columnId && sortDirection === "asc" ? "desc" : "asc";
+      onSortChange?.(columnId, nextDirection);
+      onPageChange?.(1);
+      return;
+    }
+
     setSort((current) => {
       if (current?.columnId !== columnId) return { columnId, direction: "asc" };
       if (current.direction === "asc") return { columnId, direction: "desc" };
       return null; // third click clears sorting
     });
-    setPage(1);
+    setLocalPage(1);
   };
 
   const toggleColumn = (columnId: string) => {
@@ -187,8 +241,8 @@ export function DataTable<T>({
     );
   };
 
-  const firstRow = sortedRows.length === 0 ? 0 : (page - 1) * pageSize + 1;
-  const lastRow = Math.min(page * pageSize, sortedRows.length);
+  const firstRow = rowCount === 0 ? 0 : (page - 1) * pageSize + 1;
+  const lastRow = Math.min(page * pageSize, rowCount);
   const hideableColumns = columns.filter((column) => column.hideable !== false);
 
   return (
@@ -201,7 +255,9 @@ export function DataTable<T>({
                 value={query}
                 onValueChange={(next) => {
                   setQuery(next);
-                  setPage(1);
+                  onSearchChange?.(next);
+                  if (manual) onPageChange?.(1);
+                  else setLocalPage(1);
                 }}
                 placeholder={`Cari ${searchLabel.toLowerCase()}…`}
                 label={`Cari ${searchLabel.toLowerCase()}`}
@@ -244,13 +300,14 @@ export function DataTable<T>({
           <TableHeader>
             <TableRow>
               {visibleColumns.map((column) => {
-                const isSorted = sort?.columnId === column.id;
+                const isSorted = manual ? sortColumnId === column.id : sort?.columnId === column.id;
+                const direction = manual ? sortDirection : sort?.direction;
                 return (
                   <TableHead
                     key={column.id}
                     className={cn(ALIGN_CLASS[column.align ?? "left"], column.className)}
                     aria-sort={
-                      isSorted ? (sort.direction === "asc" ? "ascending" : "descending") : undefined
+                      isSorted ? (direction === "asc" ? "ascending" : "descending") : undefined
                     }
                   >
                     {column.sortValue ? (
@@ -265,7 +322,7 @@ export function DataTable<T>({
                       >
                         {column.header}
                         {isSorted ? (
-                          sort.direction === "asc" ? (
+                          direction === "asc" ? (
                             <ArrowUp className="h-3.5 w-3.5" aria-hidden="true" />
                           ) : (
                             <ArrowDown className="h-3.5 w-3.5" aria-hidden="true" />
@@ -331,7 +388,7 @@ export function DataTable<T>({
         </Table>
       </div>
 
-      {!loading && sortedRows.length === 0 ? (
+      {!loading && rowCount === 0 ? (
         <EmptyState
           icon={Inbox}
           title={query ? `Tidak ada hasil untuk "${query}"` : emptyTitle}
@@ -342,10 +399,10 @@ export function DataTable<T>({
         />
       ) : null}
 
-      {!loading && sortedRows.length > 0 ? (
+      {!loading && rowCount > 0 ? (
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <p className="text-sm text-muted-foreground" aria-live="polite">
-            Menampilkan {firstRow}–{lastRow} dari {sortedRows.length} data
+            Menampilkan {firstRow}–{lastRow} dari {rowCount} data
           </p>
           <div className="flex items-center gap-3">
             <div className="flex items-center gap-2">
@@ -355,8 +412,13 @@ export function DataTable<T>({
               <Select
                 value={String(pageSize)}
                 onValueChange={(next) => {
-                  setPageSize(Number(next));
-                  setPage(1);
+                  if (manual) {
+                    onPageSizeChange?.(Number(next));
+                    onPageChange?.(1);
+                  } else {
+                    setLocalPageSize(Number(next));
+                    setLocalPage(1);
+                  }
                 }}
               >
                 <SelectTrigger id="data-table-page-size" className="h-9 w-20">
@@ -375,7 +437,11 @@ export function DataTable<T>({
               <Button
                 variant="outline"
                 size="sm"
-                onClick={() => setPage((current) => Math.max(1, current - 1))}
+                onClick={() =>
+                  manual
+                    ? onPageChange?.(Math.max(1, page - 1))
+                    : setLocalPage((current) => Math.max(1, current - 1))
+                }
                 disabled={page <= 1}
               >
                 Sebelumnya
@@ -386,7 +452,11 @@ export function DataTable<T>({
               <Button
                 variant="outline"
                 size="sm"
-                onClick={() => setPage((current) => Math.min(pageCount, current + 1))}
+                onClick={() =>
+                  manual
+                    ? onPageChange?.(Math.min(pageCount, page + 1))
+                    : setLocalPage((current) => Math.min(pageCount, current + 1))
+                }
                 disabled={page >= pageCount}
               >
                 Berikutnya

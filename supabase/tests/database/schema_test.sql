@@ -6,7 +6,7 @@
 
 begin;
 
-select plan(26);
+select plan(37);
 
 -- ---------------------------------------------------------------------------
 -- Regression: duplicate `students_gender_check` constraint aborted migration
@@ -224,6 +224,70 @@ select set_eq(
   $$ values (114::int) $$, 'anon tetap bisa membaca data surah publik'
 );
 reset role;
+
+-- ---------------------------------------------------------------------------
+-- Seed data (migration 0012)
+--
+-- The seed inserts are join-driven, so a wrong join key used to insert zero rows
+-- without raising. These assertions pin the shape the UI and dashboard read.
+--
+-- They run after the fixture inserts above, so every query excludes the fixture
+-- rows (units TPA_T / TPA_F, their classes, student NIS-KEU, and 'Halaqah
+-- Konflik'). Counting `select count(*) from students` here would see 22, not 21.
+-- ---------------------------------------------------------------------------
+select set_eq(
+  $$ select code from public.units where code in ('RA', 'TPA', 'MDA') order by code $$,
+  $$ values ('MDA'::text), ('RA'::text), ('TPA'::text) $$,
+  'seed memuat tiga unit: RA, TPA, MDA'
+);
+select set_eq(
+  $$ select count(*)::int from public.academic_years where is_active $$,
+  $$ values (1::int) $$, 'tepat satu tahun ajaran aktif'
+);
+select set_eq(
+  $$ select count(*)::int from public.students where nis <> 'NIS-KEU' $$,
+  $$ values (21::int) $$, 'seed memuat 21 Santri'
+);
+select is_empty(
+  $$ select 1 from public.students where class_id is null and nis <> 'NIS-KEU' $$,
+  'setiap Santri punya kelas'
+);
+select set_eq(
+  $$ select count(*)::int from public.guardians $$,
+  $$ values (21::int) $$, 'satu wali untuk setiap Santri'
+);
+-- A wali shared by two Santri would silently corrupt the detail view, which
+-- renders one guardian per link.
+select is_empty(
+  $$ select guardian_id from public.student_guardians group by guardian_id having count(*) > 1 $$,
+  'tidak ada wali yang tertaut ke lebih dari satu Santri'
+);
+select is_empty(
+  $$ select 1 from public.classes
+     where unit_id in (select id from public.units where code in ('RA', 'TPA', 'MDA'))
+       and wali_kelas_id is null $$,
+  'setiap kelas punya wali kelas'
+);
+select is_empty(
+  $$ select 1 from public.halaqah where musyrif_id is null and name <> 'Halaqah Konflik' $$,
+  'setiap halaqah punya musyrif'
+);
+select is_empty(
+  $$ select 1 from public.halaqah_members hm
+     left join public.halaqah h on h.id = hm.halaqah_id
+     where h.id is null or h.unit_id is null $$,
+  'setiap anggota halaqah tertaut ke halaqah yang punya unit'
+);
+select set_eq(
+  $$ select status::text, count(*)::int from public.students
+     where nis <> 'NIS-KEU' group by status order by 1 $$,
+  $$ values ('aktif'::text, 17::int), ('lulus'::text, 3::int), ('nonaktif'::text, 1::int) $$,
+  'status Santri tersebar di aktif, lulus, dan nonaktif'
+);
+select set_eq(
+  $$ select count(*)::int from public.students where nis <> 'NIS-KEU' and full_name ~ '^[[:alpha:]]' $$,
+  $$ values (21::int) $$, 'semua nama Santri berisi huruf latin (bukan data rusak)'
+);
 
 select * from finish();
 rollback;

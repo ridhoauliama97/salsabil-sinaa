@@ -7,13 +7,23 @@ School tagline: "Mendidik Generasi Muda Islam yang Bertaqwa, Berilmu dan Beramal
 
 ## 0. REPO STATE & ACTIVE GATE (read first)
 
-**Status: Step 1 done · Step 3 (auth) done · database schema (§6) done and verified against a real
-local Supabase stack.** Step 2 pages and the remaining admin modules are `Segera` placeholders.
+**Status: Step 1 done · Step 3 (auth) done · Step 4 started (Data Santri is the first real admin
+module and the template for the other 16) · database schema + seed (§6) done and verified against a
+real local Supabase stack.** Step 2 pages and the remaining admin modules are `Segera` placeholders.
 
-- **Database:** 33 tables across `supabase/migrations/0001–0010`, all 33 with RLS enabled. Behaviour
-  verified: invoice status derives from payments, schedule conflicts raise, `audit_logs` is
-  append-only, and `anon` cannot read students/guardians/invoices/audit.
+- **Database:** 33 tables across `supabase/migrations/0001–0010`, all 33 with RLS enabled, plus
+  `0011_storage.sql` (buckets + policies) and `0012_seed.sql` (seed data). Behaviour verified: invoice
+  status derives from payments, schedule conflicts raise, `audit_logs` is append-only, and `anon`
+  cannot read students/guardians/invoices/audit.
+- **Seed data:** `0012_seed.sql` provides 3 units, 2 academic years, 8 ustadz/ustadzah, 6 kelas, 21
+  Santri (17 aktif / 3 lulus / 1 nonaktif), 21 wali with explicit one-to-one links, 3 halaqah and
+  their members. It ends with a `do $$ … raise exception` self-check so a bad join key fails the
+  migration instead of silently seeding nothing.
 - **Auth:** Supabase Auth + `user_roles` lookup + `RoleGuard` on `/admin`. Login verified end to end.
+- **Step 4 — Data Santri (SPEC §5.2) at `/admin/santri`:** `src/features/santri/{api,schema,hooks}.ts`
+  plus `student-form.tsx`, `create-student-dialog.tsx`, `student-detail.tsx`. Server-side filtering,
+  sorting and pagination; photo upload to the `student-photos` bucket; CSV export via `src/lib/csv.ts`.
+  The other admin modules should copy this shape.
 - **Step 2 groundwork:** `src/content/*`, `src/lib/content-api`, `src/components/shared/seo`,
   `src/hooks/use-count-up`, and per-tab admin content modules under `/admin/konten/*`.
 
@@ -39,12 +49,25 @@ local Supabase stack.** Step 2 pages and the remaining admin modules are `Segera
 | local Supabase stack + keys          | `npm run db:start`                                                          |
 | stop the stack                       | `npm run db:stop`                                                           |
 | re-apply all migrations              | `npm run db:reset`                                                          |
-| database regression tests            | `npm run db:test` (26 pgTAP assertions, stack must be running)              |
+| database regression tests            | `npm run db:test` (37 pgTAP assertions, stack must be running)              |
 | push migrations to the cloud project | `npm run db:push`                                                           |
 | inspect project state / keys         | `npm run db:status`                                                         |
 
 `npm test` runs Vitest in non-watch mode so it is safe in verification. Never add a skip flag to get
 green. Add shadcn components with `npx shadcn@2.10.0 add <name>` (see the version pin below).
+
+`scripts/e2e-santri.py` is an optional browser check of the Santri module, kept outside `npm run
+verify` because it needs `pip install playwright` and a running stack. Run it after changing an admin
+list query:
+
+```bash
+python "C:/Users/Hexoda/.agents/skills/webapp-testing/scripts/with_server.py" \
+  --server "npm run dev -- --port 5199" --port 5199 -- python scripts/e2e-santri.py
+```
+
+It earns its keep: it is what proved the `classes.units.code` filter was a silent no-op, which no
+unit or type test could see. Note the admin layout has its own search box, so the script targets the
+table's `Cari santri…` input rather than `input[type="search"]`.
 
 Supabase CLI is pinned as a devDependency, so the `npm run db:*` scripts are reproducible — prefer
 them over `npx supabase@latest`, which can drift and re-download the binary.
@@ -55,9 +78,21 @@ notice (exit 0) when the stack is down, so it stays green on a machine without D
 failure exits non-zero.
 
 **Local development account** (local stack only, meaningless in production):
-`admin@salsabil.test` / `Salsabil123!`, role `admin`. Created by the `handle_new_user` trigger plus a
-manual `user_roles` insert. Local `anon`/`service_role` keys are printed by `npx supabase start` and go
-into `.env.local` (git-ignored), never `.env.example`.
+`admin@salsabil.test` / `Salsabil123!`, role `admin`. Local `anon`/`service_role` keys are printed by
+`npx supabase start` and go into `.env.local` (git-ignored), never `.env.example`.
+
+**`npm run db:reset` deletes this account**, because the `auth.users` row lives in the database it
+recreates. Nothing in a migration creates it, so after every reset you must re-bootstrap before you can
+log in. There is no seed script for it by design (a credential does not belong in a migration):
+
+```bash
+SVC='<service_role key from npx supabase start>'
+curl -s -X POST "$VITE_SUPABASE_URL/auth/v1/admin/users" -H "apikey: $SVC" -H "Authorization: Bearer $SVC" \
+  -H "Content-Type: application/json" \
+  -d '{"email":"admin@salsabil.test","password":"Salsabil123!","email_confirm":true}'
+docker exec supabase_db_salsabil-sinna psql -U postgres -d postgres -c \
+  "insert into user_roles (user_id, role) select id,'admin' from auth.users where email='admin@salsabil.test';"
+```
 
 Cloud setup needs an interactive login, so run these yourself: `npx supabase login`, then
 `npx supabase link --project-ref <ref>`, then `npx supabase db push`.
@@ -112,6 +147,46 @@ Cloud setup needs an interactive login, so run these yourself: `npx supabase log
 - **Verify migrations against the real Supabase stack, not a plain Postgres container.** Plain Postgres
   lacks `auth.users`/`auth.uid()` and the `anon`/`authenticated` roles, so it proves less and can send you
   down the wrong path. `npx supabase start` + `npx supabase db reset` + `npx supabase test db` is the loop.
+- **PostgREST silently ignores a filter on a _doubly_-nested embed.** `.eq("classes.units.code", "MDA")`
+  returned all 21 Santri with **no error** — the unit filter simply did nothing, and only a browser
+  test caught it. Never filter through two levels of embedding (`a.b.c`). Resolve the first hop and
+  filter a real column instead: `listStudents` takes `classIds` and does `.in("class_id", ids)`. The
+  same trap applies to `units.code` on the `classes` query.
+- **PostgREST rejects a filter on a relation missing from the SELECT** with `PGRST108`, but a filter on
+  a _to-many_ embed needs `!inner` to actually restrict the parent rows: `halaqah_members!inner ( halaqah_id )`
+  plus `.eq("halaqah_members.halaqah_id", …)` returns the 7 matching Santri. `listStudents` appends that
+  embed only when the halaqah filter is active.
+- **There is no port-5173 guarantee on this machine.** Something else (a Laravel Sail app) already holds
+  5173, so `with_server.py` reports "ready" against a foreign server and every selector fails against
+  the wrong app. Pass an explicit free port: `npm run dev -- --port 5199`.
+- **PostgREST wraps every embedded relation in an array, nested included**: `classes` comes back as
+  `[…]` and `classes.units` as `[…]` too. Normalise with the `one()` helper in
+  `src/features/santri/api.ts` rather than casting. Until `Database` types are wired into
+  `createClient`, every column is `any`, so the mapping is explicit instead of `as StudentRow`.
+- **A join-driven seed insert can write zero rows without raising.** Migration 0012 inserted 0 Santri
+  because the VALUES said `'RA-A'` while `classes.name` was `'Kelas A'`. Any `from (values …) join …`
+  must be followed by a self-check `do $$ … raise exception` block (0012 ends with one) plus pgTAP
+  assertions, so a bad key fails the migration instead of shipping an empty dashboard.
+- **A trailing comma on the last row of a VALUES list is a syntax error.** Codegen that appends `,` to
+  every row produces `syntax error at or near ")"` on the _closing_ paren, which points nowhere near the
+  cause. Drop the comma on the final row.
+- **Never derive a join key from a list of the other column's values.** `where gu.full_name in (all 21
+wali names)` links every Santri to every wali; the link must be an explicit `(santri, wali)` pair list.
+- **`db:reset` drops the local admin account**, so re-run the bootstrap snippet in §0.1 afterwards or
+  `/admin` will bounce you to `/login` with invalid credentials.
+- **Bash on this machine is Git Bash (MSYS), so it rewrites `/tmp/...` arguments into Windows paths.**
+  `docker exec … psql -f /tmp/x.sql` silently became `-f C:/Users/…/Temp/x.sql`. Export
+  `MSYS_NO_PATHCONV=1` before passing such paths. `UID` is also read-only in this shell — use another
+  variable name for UUIDs.
+- **A literal `\uFEFF` trips `no-irregular-whitespace`.** The CSV helper writes the Excel BOM as the
+  escape `"﻿"` in source instead of embedding the character.
+- **CSV exports must neutralise formula injection.** A cell starting with `=`, `+`, `-` or `@` is executed
+  by Excel and Sheets, and these values come from user-editable fields — `escapeCell` prefixes an
+  apostrophe. Covered by a test in `src/lib/csv.test.ts`.
+- **`DataTable` has a `manual` mode for server-side pagination** (SPEC §7). In that mode it never filters,
+  sorts or slices `rows`; it reports intent through `onPageChange` / `onSortChange` / `onSearchChange` and
+  paginates against `totalRows`. The search text only reaches the parent through `onSearchChange`, because
+  the table's own `query` state no longer filters anything.
 - **Per-page SEO needs no head manager.** React 19 hoists `<title>` / `<meta>` / `<link>` to `<head>`
   automatically; `@/components/shared/seo` relies on that. Don't add react-helmet here.
 - **Never emit from a debounced input's event handler.** `SearchInput.clear()` only resets its draft and
@@ -122,8 +197,6 @@ Cloud setup needs an interactive login, so run these yourself: `npx supabase log
   `main.tsx`; Amiri is dynamically imported by `src/lib/fonts.ts` so Arabic text stays code-split.
 - **Env:** only `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY`. Never commit `.env`. Gate Supabase
   features so the app still boots with creds absent (`supabaseReady`).
-- **Admin bootstrap is manual:** after running schema SQL, the first admin requires an explicit
-  `insert into user_roles (user_id, role) values ('<UUID>', 'admin')`. There is no seed script for it.
 - **Head/meta manager is an open decision:** React Router v7 does not manage `<head>`, but SPEC §3 wants
   unique title/description/OG per page. Pick one approach in Step 2 and record it here.
 - **The school logo is still a placeholder.** `public/logo.svg` + `public/favicon.svg` are a temporary
