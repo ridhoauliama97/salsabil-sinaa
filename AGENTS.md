@@ -35,17 +35,24 @@ local Supabase stack.** Step 2 pages and the remaining admin modules are `Segera
 | format                               | `npm run format` / `npm run format:check`                                   |
 | tests                                | `npm test` (run) · `npm run test:watch` · `npm run test -- <file>` (single) |
 | all four gates                       | `npm run verify` = lint → typecheck → test → build                          |
-| local Supabase stack + keys          | `npx supabase start`                                                        |
-| re-apply all migrations              | `npx supabase db reset`                                                     |
-| database regression tests            | `npx supabase test db` (26 pgTAP assertions, stack must be running)         |
-| push migrations to the cloud project | `npx supabase db push`                                                      |
-| inspect project state / keys         | `npx supabase status`                                                       |
+| all gates incl. database             | `npm run verify:all` (skips the DB phase if the stack is down)              |
+| local Supabase stack + keys          | `npm run db:start`                                                          |
+| stop the stack                       | `npm run db:stop`                                                           |
+| re-apply all migrations              | `npm run db:reset`                                                          |
+| database regression tests            | `npm run db:test` (26 pgTAP assertions, stack must be running)              |
+| push migrations to the cloud project | `npm run db:push`                                                           |
+| inspect project state / keys         | `npm run db:status`                                                         |
 
 `npm test` runs Vitest in non-watch mode so it is safe in verification. Never add a skip flag to get
 green. Add shadcn components with `npx shadcn@2.10.0 add <name>` (see the version pin below).
 
-Supabase CLI is not installed globally — use `npx supabase@latest`. It is only needed for local dev;
-the app talks to Supabase over HTTP and does not depend on the CLI at build time.
+Supabase CLI is pinned as a devDependency, so the `npm run db:*` scripts are reproducible — prefer
+them over `npx supabase@latest`, which can drift and re-download the binary.
+
+**Gate semantics:** `npm run verify` needs no Docker and is the one to use in CI. `npm run verify:all`
+also runs the pgTAP database tests, but probes `127.0.0.1:54322` first and _skips_ the DB phase with a
+notice (exit 0) when the stack is down, so it stays green on a machine without Docker. A real DB test
+failure exits non-zero.
 
 **Local development account** (local stack only, meaningless in production):
 `admin@salsabil.test` / `Salsabil123!`, role `admin`. Created by the `handle_new_user` trigger plus a
