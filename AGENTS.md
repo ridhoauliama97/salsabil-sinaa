@@ -94,8 +94,26 @@ docker exec supabase_db_salsabil-sinna psql -U postgres -d postgres -c \
   "insert into user_roles (user_id, role) select id,'admin' from auth.users where email='admin@salsabil.test';"
 ```
 
-Cloud setup needs an interactive login, so run these yourself: `npx supabase login`, then
-`npx supabase link --project-ref <ref>`, then `npx supabase db push`.
+**Cloud project:** `krnzemnhialpyefqyzfh.supabase.co`. `.env.local` points at it. The app accepts either
+`VITE_SUPABASE_PUBLISHABLE_KEY` (current dashboard name, key starts with `sb_publishable_`) or the legacy
+`VITE_SUPABASE_ANON_KEY`; `src/lib/supabase.ts` prefers the former. Note the cloud project had **no
+schema** as of 2026-10-04 — every table query returns `PGRST205` until the migrations are pushed. For
+day-to-day work prefer the local stack (`npm run db:start`, seeded, and `npm run verify:all` covers it).
+
+Linking and pushing needs an interactive login, so run these yourself:
+
+```bash
+npx supabase login
+npx supabase link --project-ref krnzemnhialpyefqyzfh
+npm run db:push      # creates all 33 tables and applies the seed
+```
+
+`npm run db:start` prints a *local* `service_role` key that is unrelated to the cloud project; do not
+put either in a committed file.
+
+**Supabase agent skills** are installed under `.agents/skills/` (`supabase`,
+`supabase-postgres-best-practices`) via `npx skills add supabase/agent-skills`. Load
+`supabase-postgres-best-practices` before writing migrations or RLS policies.
 
 ## 0.2 TOOLCHAIN GOTCHAS (verified while scaffolding)
 
