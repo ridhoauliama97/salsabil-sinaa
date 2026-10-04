@@ -3,6 +3,7 @@ import { createBrowserRouter } from "react-router-dom";
 import { AdminLayout } from "@/layouts/admin-layout";
 import { AuthLayout } from "@/layouts/auth-layout";
 import { PublicLayout } from "@/layouts/public-layout";
+import { RoleGuard } from "@/components/auth/role-guard";
 import { ErrorPage } from "@/pages/error-page";
 import { NotFound } from "@/pages/not-found";
 import { Segera } from "@/pages/segera";
@@ -84,29 +85,36 @@ export const router = createBrowserRouter([
     ],
   },
   {
-    path: "admin",
-    element: <AdminLayout />,
+    // SPEC §4: role-based guards. Admin only for now; the ustadz and
+    // wali_santri dashboards slot in beside it as they are built.
+    element: <RoleGuard allow={["admin"]} />,
     children: [
       {
-        index: true,
-        lazy: async () => ({ Component: (await import("@/pages/admin/dashboard")).default }),
+        path: "admin",
+        element: <AdminLayout />,
+        children: [
+          {
+            index: true,
+            lazy: async () => ({ Component: (await import("@/pages/admin/dashboard")).default }),
+          },
+          {
+            path: "konten",
+            element: <ContentOverview modules={ADMIN_CONTENT_NAV} />,
+          },
+          // One module per public navbar tab (SPEC §5.14).
+          ...ADMIN_CONTENT_MODULES.map((module) => ({
+            path: module.to.slice("/admin/".length),
+            element: <ContentModule tab={module.tab} title={module.label} />,
+          })),
+          // Remaining admin modules, replaced as their delivery step arrives.
+          ...PENDING_ADMIN_MODULES.filter((item) => item.to !== "/admin").map((item) => ({
+            path: item.to.slice("/admin/".length),
+            element: <Segera title={item.label} />,
+          })),
+        ],
+        errorElement: <ErrorPage title="Gagal memuat halaman admin" />,
       },
-      {
-        path: "konten",
-        element: <ContentOverview modules={ADMIN_CONTENT_NAV} />,
-      },
-      // One module per public navbar tab (SPEC §5.14).
-      ...ADMIN_CONTENT_MODULES.map((module) => ({
-        path: module.to.slice("/admin/".length),
-        element: <ContentModule tab={module.tab} title={module.label} />,
-      })),
-      // Remaining admin modules, replaced as their delivery step arrives.
-      ...PENDING_ADMIN_MODULES.filter((item) => item.to !== "/admin").map((item) => ({
-        path: item.to.slice("/admin/".length),
-        element: <Segera title={item.label} />,
-      })),
     ],
-    errorElement: <ErrorPage title="Gagal memuat halaman admin" />,
   },
   {
     path: "*",

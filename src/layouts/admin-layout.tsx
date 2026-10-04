@@ -16,13 +16,12 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { ADMIN_NAV, getAdminBreadcrumbs } from "@/lib/nav";
+import { useAuth } from "@/hooks/use-auth";
 import { SITE } from "@/lib/site";
 import { cn } from "@/lib/utils";
 
 interface AdminLayoutProps {
-  /** Display name of the signed-in user. Auth lands in Step 3. */
-  userName?: string;
-  onSignOut?: () => void;
+  /** Reserved for overrides; the name comes from the signed-in user. */
   onGlobalSearch?: (query: string) => void;
 }
 
@@ -69,13 +68,18 @@ function SidebarNav({ onNavigate }: { onNavigate?: () => void }) {
  * On mobile the sidebar becomes a Sheet drawer; on desktop it can collapse to
  * icons only. Collapsed state is remembered for the session.
  */
-export function AdminLayout({ userName = "Admin", onSignOut, onGlobalSearch }: AdminLayoutProps) {
+export function AdminLayout({ onGlobalSearch }: AdminLayoutProps) {
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [collapsed, setCollapsed] = useState(false);
   const [search, setSearch] = useState("");
   const location = useLocation();
   const navigate = useNavigate();
+  // Behind RoleGuard, so a session and roles are always present here.
+  const { user, roles, signOut } = useAuth();
   const crumbs = getAdminBreadcrumbs(location.pathname);
+
+  const userName =
+    user?.user_metadata?.full_name ?? user?.email?.split("@")[0] ?? roles[0] ?? "Pengguna";
 
   return (
     <div
@@ -246,11 +250,7 @@ export function AdminLayout({ userName = "Admin", onSignOut, onGlobalSearch }: A
                 <DropdownMenuSeparator />
                 <DropdownMenuItem
                   onSelect={() => {
-                    if (onSignOut) {
-                      onSignOut();
-                    } else {
-                      navigate("/login");
-                    }
+                    void signOut().then(() => navigate("/login", { replace: true }));
                   }}
                 >
                   <LogOut className="h-4 w-4" />

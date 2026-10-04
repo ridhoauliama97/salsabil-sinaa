@@ -7,30 +7,52 @@ School tagline: "Mendidik Generasi Muda Islam yang Bertaqwa, Berilmu dan Beramal
 
 ## 0. REPO STATE & ACTIVE GATE (read first)
 
-**Status: Step 1 (design system + shared components + layouts) is built.** Git initialised; see
-`src/components/shared/` for the shared library and `src/layouts/` for the three shells.
+**Status: Step 1 done · Step 3 (auth) done · database schema (§6) done and verified against a real
+local Supabase stack.** Step 2 pages and the remaining admin modules are `Segera` placeholders.
+
+- **Database:** 33 tables across `supabase/migrations/0001–0010`, all 33 with RLS enabled. Behaviour
+  verified: invoice status derives from payments, schedule conflicts raise, `audit_logs` is
+  append-only, and `anon` cannot read students/guardians/invoices/audit.
+- **Auth:** Supabase Auth + `user_roles` lookup + `RoleGuard` on `/admin`. Login verified end to end.
+- **Step 2 groundwork:** `src/content/*`, `src/lib/content-api`, `src/components/shared/seo`,
+  `src/hooks/use-count-up`, and per-tab admin content modules under `/admin/konten/*`.
 
 - A discarded prototype exists at `../salsabil-sinaa.zip` (extracts to `salsabil-sinaa/`, Steps 1–3).
   **Owner decision: fresh Vite scaffold from scratch — do NOT copy its code.** Reference only:
   - its `public/logo.jpg` (150x150 JPEG) may be the school logo — confirm with the user before adopting.
-  - its `supabase/schema.sql` has a usable `profiles` / `user_roles` / `has_role()` RLS baseline.
+  - its `supabase/schema.sql` seeded the RLS role model, now superseded by `supabase/migrations/`.
 - Decisions already made (do not re-litigate): scaffold fresh; include **ESLint + Prettier + Vitest**.
-- **Only Step 1 is authorized.** Pages other than the Beranda hero, Login and the Admin dashboard are
-  `Segera` placeholders driven by the route table — do not build them without being asked.
+- **Next up:** the remaining admin modules (Step 4–7) and the public pages (Step 2), which should read
+  their content from the database rather than from `src/content/*`.
 
 ## 0.1 COMMANDS
 
-| Task           | Command                                                                     |
-| -------------- | --------------------------------------------------------------------------- |
-| dev server     | `npm run dev`                                                               |
-| typecheck      | `npm run typecheck`                                                         |
-| lint           | `npm run lint` / `npm run lint:fix`                                         |
-| format         | `npm run format` / `npm run format:check`                                   |
-| tests          | `npm test` (run) · `npm run test:watch` · `npm run test -- <file>` (single) |
-| all four gates | `npm run verify` = lint → typecheck → test → build                          |
+| Task                                 | Command                                                                     |
+| ------------------------------------ | --------------------------------------------------------------------------- |
+| dev server                           | `npm run dev`                                                               |
+| typecheck                            | `npm run typecheck`                                                         |
+| lint                                 | `npm run lint` / `npm run lint:fix`                                         |
+| format                               | `npm run format` / `npm run format:check`                                   |
+| tests                                | `npm test` (run) · `npm run test:watch` · `npm run test -- <file>` (single) |
+| all four gates                       | `npm run verify` = lint → typecheck → test → build                          |
+| local Supabase stack + keys          | `npx supabase start`                                                        |
+| re-apply all migrations              | `npx supabase db reset`                                                     |
+| push migrations to the cloud project | `npx supabase db push`                                                      |
+| inspect project state / keys         | `npx supabase status`                                                       |
 
 `npm test` runs Vitest in non-watch mode so it is safe in verification. Never add a skip flag to get
 green. Add shadcn components with `npx shadcn@2.10.0 add <name>` (see the version pin below).
+
+Supabase CLI is not installed globally — use `npx supabase@latest`. It is only needed for local dev;
+the app talks to Supabase over HTTP and does not depend on the CLI at build time.
+
+**Local development account** (local stack only, meaningless in production):
+`admin@salsabil.test` / `Salsabil123!`, role `admin`. Created by the `handle_new_user` trigger plus a
+manual `user_roles` insert. Local `anon`/`service_role` keys are printed by `npx supabase start` and go
+into `.env.local` (git-ignored), never `.env.example`.
+
+Cloud setup needs an interactive login, so run these yourself: `npx supabase login`, then
+`npx supabase link --project-ref <ref>`, then `npx supabase db push`.
 
 ## 0.2 TOOLCHAIN GOTCHAS (verified while scaffolding)
 

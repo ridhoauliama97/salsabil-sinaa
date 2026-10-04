@@ -1,11 +1,12 @@
 import { useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Loader2, LogIn } from "lucide-react";
 import { z } from "zod";
 
 import { FormField } from "@/components/shared/form-field";
+import { useAuth } from "@/hooks/use-auth";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -27,17 +28,34 @@ type LoginValues = z.infer<typeof loginSchema>;
 
 export default function Login() {
   const [submitting, setSubmitting] = useState(false);
+  const [formError, setFormError] = useState<string | null>(null);
+  const navigate = useNavigate();
+  const location = useLocation();
+  const { signIn } = useAuth();
+
   const form = useForm<LoginValues>({
     resolver: zodResolver(loginSchema),
     defaultValues: { email: "", password: "", remember: true },
     mode: "onSubmit",
   });
 
-  const onSubmit = async () => {
+  // Where to go after a successful sign-in: back to the guarded page that sent
+  // the visitor here, otherwise the admin dashboard.
+  const from = (location.state as { from?: string } | null)?.from ?? "/admin";
+
+  const onSubmit = async (values: LoginValues) => {
     setSubmitting(true);
+    setFormError(null);
     try {
-      // Placeholder for the Supabase sign-in call (Step 3).
-      await new Promise((resolve) => setTimeout(resolve, 400));
+      await signIn(values.email, values.password);
+      navigate(from, { replace: true });
+    } catch (error) {
+      // Supabase deliberately gives a vague message; keep it plain Indonesian.
+      setFormError(
+        error instanceof Error && /invalid login/i.test(error.message)
+          ? "Email atau kata sandi salah."
+          : "Gagal masuk. Coba lagi.",
+      );
     } finally {
       setSubmitting(false);
     }
@@ -59,6 +77,14 @@ export default function Login() {
           noValidate
           aria-busy={submitting}
         >
+          {formError ? (
+            <p
+              role="alert"
+              className="rounded-md border border-destructive/40 bg-destructive/10 px-3 py-2 text-sm font-medium text-destructive"
+            >
+              {formError}
+            </p>
+          ) : null}
           <FormField label="Email" htmlFor="email" error={emailError} required>
             <Input
               {...fieldA11y("email", undefined, emailError)}
