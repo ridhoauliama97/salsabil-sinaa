@@ -94,21 +94,37 @@ docker exec supabase_db_salsabil-sinna psql -U postgres -d postgres -c \
   "insert into user_roles (user_id, role) select id,'admin' from auth.users where email='admin@salsabil.test';"
 ```
 
+**Creating login accounts:** `npm run user:create -- --email <email> --role <admin|ustadz|wali_santri> --name "<nama>"`.
+It needs no `service_role`/secret key — it goes through `supabase db query`, so the CLI login is the
+authorisation. The password comes from `SMIS_NEW_PASSWORD` or a `--password-stdin` pipe, and is never
+written to a committed file. Add `--local` to target the stack instead of the cloud project, and
+`--dry-run` to print the SQL with the password redacted. Idempotent: an existing account keeps its id
+and only gains a missing role.
+
+Two details make a raw `insert into auth.users` unusable if you skip them, both found by testing:
+
+- **An `auth.identities` row is required.** GoTrue looks identities up when signing in; a user row
+  without one yields `500 Database error querying schema`.
+- **`confirmation_token`, `recovery_token`, `email_change_token_new` and `email_change` must be `''`,
+  not NULL.** GoTrue scans them into a Go `string`, so NULL fails with
+  `converting NULL to string is unsupported`. The Auth Admin API writes empty strings; the script does
+  too, and normalises pre-existing rows as a repair path.
+
 **Cloud project:** `krnzemnhialpyefqyzfh`. Linked, and **all 12 migrations are applied** (verified with
 `npx supabase migration list --linked`). Seed counts match `0012_seed.sql`: units 3, academic_years 2,
 teachers 8, classes 6, surahs 114. `.env` points at it. The app accepts either
 `VITE_SUPABASE_PUBLISHABLE_KEY` (current dashboard name, key starts with `sb_publishable_`) or the legacy
 `VITE_SUPABASE_ANON_KEY`; `src/lib/supabase.ts` prefers the former.
 
-**Still missing on cloud: the admin user.** `admin@salsabil.test` exists only in the local stack, so
-login against cloud returns `invalid_credentials`. Create it in the dashboard (Authentication → Users →
-Add user, tick auto-confirm), then grant the role via the SQL editor:
+**Still no users on cloud** (0 rows in `auth.users` as of 2026-10-10), so login fails with
+`invalid_credentials`. Create the first admin, then a `ustadz` and a `wali_santri` account to exercise
+the role guards:
 
-```sql
-insert into public.user_roles (user_id, role)
-select id, 'admin' from auth.users where email = 'admin@salsabil.test'
-on conflict do nothing;
+```bash
+npm run user:create -- --email admin@<domain> --role admin --name "<Nama>"
 ```
+
+Use real, individual addresses. Do not reuse the local dev password here — this is production.
 
 **RLS hides most tables from the publishable key — this is correct, not a broken seed.** With the
 publishable key you are the `anon` role, and `students`, `guardians`, `halaqah`, `invoices`,
