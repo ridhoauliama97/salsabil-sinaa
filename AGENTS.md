@@ -140,9 +140,10 @@ are "latest reached by date", not graded.
 - **Open issues on GitHub** (`ridhoauliama97/salsabil-sinaa`):
   #1 pgTAP for seeds 0014/0015 · #2 live-probe Step 5 queries on the cloud project · #3 e2e
   browser pass for Step 5 modules · #4 bug — Hafalan halaqah filter lists only halaqahs
-  present in current data · #5 Step 2 public pages (read content from DB) · #6 Step 6
-  Keuangan (SPP) + PPDB · #7 Step 7 Pengumuman/Konten/Pengguna/Pengaturan/Log · #8 Step 8
-  performance & accessibility pass · #9 swap the real school logo.
+  present in current data · #6 Step 6 Keuangan (SPP) + PPDB · #7 Step 7
+  Pengumuman/Konten/Pengguna/Pengaturan/Log · #8 Step 8 performance & accessibility pass ·
+  #9 swap the real school logo. (#5 Step 2 public pages closed with commit `46efc81` — the
+  remaining `Segera` tabs are all Steps 6–7 admin modules.)
 
 - **Deployment decision (owner, 2026-10-11): deploy target is Vercel — no Docker locally for
   now.** Docker-dependent flows (`db:start`, `db:reset` and its admin re-bootstrap, and the
