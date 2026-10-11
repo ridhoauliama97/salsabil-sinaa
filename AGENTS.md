@@ -158,6 +158,15 @@ are "latest reached by date", not graded.
   to the `STORAGE_*` names. Bonus: `STORAGE_POSTGRES_URL_NON_POOLING` means a future pgTAP /
   psql run can reach the cloud DB directly (no Docker, no CLI auth) when needed.
 
+- **Web Analytics integration (2026-10-11):** `@vercel/analytics` is installed and
+  `<Analytics debug={import.meta.env.DEV} />` renders in `src/main.tsx` (debug logs only in
+  dev). Its script lives at `/_vercel/insights/script.js`, which exists **only after Web
+  Analytics is enabled on the project** — the one dashboard toggle left to the owner
+  (Project → Web Analytics → Enable). The REST API `v9/projects` PATCH rejects a
+  `webAnalytics` key and no CLI command exists, so the toggle is dashboard-only. Page views
+  cover SPA route changes automatically; custom `va.track` events can be added per module
+  later (e.g. setoran saved, PPDB submitted).
+
 ## 0.1 COMMANDS
 
 | Task                                 | Command                                                                     |

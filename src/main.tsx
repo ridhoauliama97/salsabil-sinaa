@@ -2,6 +2,7 @@ import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { RouterProvider } from "react-router-dom";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { Analytics } from "@vercel/analytics/react";
 
 import "@fontsource-variable/plus-jakarta-sans";
 import "@/index.css";
@@ -30,6 +31,10 @@ createRoot(document.getElementById("root")!).render(
         <AuthProvider>
           <RouterProvider router={router} />
           <Toaster />
+          {/* Vercel Web Analytics: sends page views for non-Next SPA route
+              changes. Data flows once Web Analytics is enabled on the project
+              (dashboard toggle — see AGENTS.md deployment notes). */}
+          <Analytics debug={import.meta.env.DEV} />
         </AuthProvider>
       </ThemeProvider>
     </QueryClientProvider>
