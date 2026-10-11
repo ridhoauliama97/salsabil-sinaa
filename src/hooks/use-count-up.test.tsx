@@ -2,7 +2,6 @@ import { act, renderHook } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { useCountUp } from "@/hooks/use-count-up";
-
 /** Installs a controllable matchMedia so reduced-motion can be toggled. */
 function stubMatchMedia(reduced: boolean) {
   const listeners = new Set<(event: MediaQueryListEvent) => void>();
@@ -28,6 +27,7 @@ afterEach(() => {
   globalThis.requestAnimationFrame = originalRaf;
   globalThis.cancelAnimationFrame = originalCaf;
   vi.restoreAllMocks();
+  vi.unstubAllGlobals();
 });
 
 describe("useCountUp", () => {
@@ -35,6 +35,56 @@ describe("useCountUp", () => {
     stubMatchMedia(false);
     const { result } = renderHook(() => useCountUp(100));
     expect(result.current.value).toBe(0);
+  });
+
+  it("animates once the element enters the viewport (IntersectionObserver path)", () => {
+    // Regression: the original hook flipped a ref when the observer fired —
+    // refs trigger no re-render, so the animation effect never re-ran and the
+    // number stayed 0 forever in real browsers (jsdom lacks the API, which is
+    // why every test above with animateOnView=false never exercised it).
+    stubMatchMedia(false);
+
+    let observedCallback: IntersectionObserverCallback | null = null;
+    class FakeIntersectionObserver {
+      constructor(callback: IntersectionObserverCallback) {
+        observedCallback = callback;
+      }
+      observe(): void {}
+      disconnect(): void {}
+      unobserve(): void {}
+      /** Fire the "element is in view" signal the way a real observer would. */
+      triggerIsIntersecting(): void {
+        observedCallback?.([{ isIntersecting: true } as IntersectionObserverEntry], {} as IntersectionObserver);
+      }
+    }
+    vi.stubGlobal("IntersectionObserver", FakeIntersectionObserver);
+
+    const frames: FrameRequestCallback[] = [];
+    globalThis.requestAnimationFrame = ((cb: FrameRequestCallback) => {
+      frames.push(cb);
+      return frames.length;
+    }) as typeof requestAnimationFrame;
+    globalThis.cancelAnimationFrame = (() => {}) as typeof cancelAnimationFrame;
+
+    const { result } = renderHook(() => useCountUp(80, { duration: 100 }));
+    act(() => result.current.ref(document.createElement("div")));
+
+    // Value must still be 0 before the observer fires.
+    expect(result.current.value).toBe(0);
+
+    act(() => {
+      // Bubble the "in view" signal the way a real IntersectionObserver would.
+      observedCallback?.(
+        [{ isIntersecting: true } as IntersectionObserverEntry],
+        {} as IntersectionObserver,
+      );
+    });
+
+    const base = performance.now();
+    act(() => {
+      for (let step = 0; step <= 100; step += 20) frames.shift()?.(base + step);
+    });
+    expect(result.current.value).toBe(80);
   });
 
   it("jumps straight to the target when motion is reduced", () => {

@@ -34,55 +34,64 @@ export function useCountUp(
 
   const [value, setValue] = useState(0);
   const [node, setNode] = useState<HTMLElement | null>(null);
-  const started = useRef(false);
   const frame = useRef<number | undefined>(undefined);
 
+  // Single orchestration effect (SPEC polish): scheduling the animation from
+  // inside one effect keeps the observer path and the immediate path in the
+  // same effect flush. The earlier two-effect + `started` STATE split relying
+  // on cross-effect setStarted rerenders silently broke inside act(), and the
+  // old started-ref version never re-ran in browsers — both now merged here.
   useEffect(() => {
     if (node === null) return;
+    let cancelled = false;
+    let observer: IntersectionObserver | undefined;
+
+    const begin = () => {
+      if (cancelled) return;
+      if (prefersReducedMotion() || duration <= 0) {
+        setValue(target);
+        return;
+      }
+
+      const start = performance.now();
+      const tick = (now: number) => {
+        // Clamp both ends: a non-monotonic timestamp must not produce a negative
+        // or over-target value.
+        const raw = (now - start) / duration;
+        const progress = Math.max(0, Math.min(1, raw));
+        // easeOutCubic keeps the last digits from crawling.
+        const eased = 1 - Math.pow(1 - progress, 3);
+        setValue(Math.round(target * eased));
+        if (progress < 1) frame.current = requestAnimationFrame(tick);
+      };
+      frame.current = requestAnimationFrame(tick);
+    };
+
     // Without an IntersectionObserver (or when disabled) animate immediately.
     if (!animateOnView || typeof IntersectionObserver === "undefined") {
-      started.current = true;
-      return;
+      begin();
+    } else {
+      observer = new IntersectionObserver(
+        (entries) => {
+          if (entries.some((entry) => entry.isIntersecting)) {
+            observer?.disconnect();
+            begin();
+          }
+        },
+        { threshold: 0.2 },
+      );
+      observer.observe(node);
     }
 
-    const observer = new IntersectionObserver(
-      (entries) => {
-        if (entries.some((entry) => entry.isIntersecting) && !started.current) {
-          started.current = true;
-          observer.disconnect();
-        }
-      },
-      { threshold: 0.2 },
-    );
-    observer.observe(node);
-    return () => observer.disconnect();
-  }, [node, animateOnView]);
-
-  useEffect(() => {
-    if (!started.current || node === null) return;
-
-    if (prefersReducedMotion() || duration <= 0) {
-      setValue(target);
-      return;
-    }
-
-    const start = performance.now();
-    const tick = (now: number) => {
-      // Clamp both ends: a non-monotonic timestamp must not produce a negative
-      // or over-target value.
-      const raw = (now - start) / duration;
-      const progress = Math.max(0, Math.min(1, raw));
-      // easeOutCubic keeps the last digits from crawling.
-      const eased = 1 - Math.pow(1 - progress, 3);
-      setValue(Math.round(target * eased));
-      if (progress < 1) frame.current = requestAnimationFrame(tick);
-    };
-
-    frame.current = requestAnimationFrame(tick);
     return () => {
-      if (frame.current !== undefined) cancelAnimationFrame(frame.current);
+      cancelled = true;
+      observer?.disconnect();
+      if (frame.current !== undefined) {
+        cancelAnimationFrame(frame.current);
+        frame.current = undefined;
+      }
     };
-  }, [node, target, duration]);
+  }, [node, target, duration, animateOnView]);
 
   return { value, ref: setNode };
 }

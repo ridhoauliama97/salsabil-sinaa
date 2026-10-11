@@ -43,6 +43,12 @@ Pengumuman, Konten, Pengguna, Pengaturan, Log) remain `Segera` placeholders.
   Discoverability fix (2026-10-11): the "Status Aktif" switch sits at the *top* of both edit
   forms (Ustadz, Halaqah), and both list pages carry a one-click Power toggle in the Status
   column — `updateTeacher`/`updateHalaqah` now accept `Partial` payloads for it.
+  Count-up fix (2026-10-11): `useCountUp` only flipped a *ref* when its
+  IntersectionObserver fired, so in real browsers the animation never began
+  and "Tahun mengajar" stayed at 0 on Beranda (jsdom lacks the API, so the
+  original tests never exercised that path). The two effects are now merged
+  into a single orchestration effect and a regression test drives the fake
+  observer path.
 
 - **Database:** 33 tables across `supabase/migrations/0001–0010`, all 33 with RLS enabled, plus
   `0011_storage.sql` (buckets + policies), `0012_seed.sql` (seed data) and `0013_teacher_storage.sql`
