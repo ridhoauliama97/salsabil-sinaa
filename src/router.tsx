@@ -17,7 +17,13 @@ import {
 
 /** Admin modules that still render the generic placeholder. */
 /** Modules with a real page today; the rest still render the placeholder. */
-const IMPLEMENTED_ADMIN_MODULES = new Set(["/admin", "/admin/santri"]);
+const IMPLEMENTED_ADMIN_MODULES = new Set([
+  "/admin",
+  "/admin/santri",
+  "/admin/ustadz",
+  "/admin/unit-kelas",
+  "/admin/halaqah",
+]);
 
 const PENDING_ADMIN_MODULES: AdminNavItem[] = FLAT_ADMIN_NAV.filter(
   (item) =>
@@ -106,6 +112,21 @@ export const router = createBrowserRouter([
             // First fully implemented module (SPEC §5.2); the rest are placeholders.
             path: "santri",
             lazy: async () => ({ Component: (await import("@/pages/admin/santri")).default }),
+          },
+          {
+            // SPEC §5.3: ustadz, ustadzah and staff management.
+            path: "ustadz",
+            lazy: async () => ({ Component: (await import("@/pages/admin/ustadz")).default }),
+          },
+          {
+            // SPEC §5.4: unit & kelas management (roster lives on the detail dialog).
+            path: "unit-kelas",
+            lazy: async () => ({ Component: (await import("@/pages/admin/unit-kelas")).default }),
+          },
+          {
+            // SPEC §5.5: halaqah groups with musyrif and member assignment.
+            path: "halaqah",
+            lazy: async () => ({ Component: (await import("@/pages/admin/halaqah")).default }),
           },
           {
             path: "konten",

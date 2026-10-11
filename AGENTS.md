@@ -7,14 +7,16 @@ School tagline: "Mendidik Generasi Muda Islam yang Bertaqwa, Berilmu dan Beramal
 
 ## 0. REPO STATE & ACTIVE GATE (read first)
 
-**Status: Step 1 done · Step 3 (auth) done · Step 4 started (Data Santri is the first real admin
-module and the template for the other 16) · database schema + seed (§6) done and verified against a
-real local Supabase stack.** Step 2 pages and the remaining admin modules are `Segera` placeholders.
+**Status: Step 1 done · Step 3 (auth) done · Step 4 done (all five modules: Dashboard, Data Santri,
+Data Ustadz, Unit & Kelas, Halaqah — Data Santri is the template the others copied) · database
+schema + seed (§6) done and verified against a real local Supabase stack AND the cloud project.**
+Step 2 pages and the Step 5–7 admin modules are `Segera` placeholders.
 
 - **Database:** 33 tables across `supabase/migrations/0001–0010`, all 33 with RLS enabled, plus
-  `0011_storage.sql` (buckets + policies) and `0012_seed.sql` (seed data). Behaviour verified: invoice
-  status derives from payments, schedule conflicts raise, `audit_logs` is append-only, and `anon`
-  cannot read students/guardians/invoices/audit.
+  `0011_storage.sql` (buckets + policies), `0012_seed.sql` (seed data) and `0013_teacher_storage.sql`
+  (teacher-photos bucket, cloud only so far — not yet covered by pgTAP tests on the local stack).
+  Behaviour verified: invoice status derives from payments, schedule conflicts raise, `audit_logs` is
+  append-only, and `anon` cannot read students/guardians/invoices/audit.
 - **Seed data:** `0012_seed.sql` provides 3 units, 2 academic years, 8 ustadz/ustadzah, 6 kelas, 21
   Santri (17 aktif / 3 lulus / 1 nonaktif), 21 wali with explicit one-to-one links, 3 halaqah and
   their members. It ends with a `do $$ … raise exception` self-check so a bad join key fails the
@@ -23,7 +25,34 @@ real local Supabase stack.** Step 2 pages and the remaining admin modules are `S
 - **Step 4 — Data Santri (SPEC §5.2) at `/admin/santri`:** `src/features/santri/{api,schema,hooks}.ts`
   plus `student-form.tsx`, `create-student-dialog.tsx`, `student-detail.tsx`. Server-side filtering,
   sorting and pagination; photo upload to the `student-photos` bucket; CSV export via `src/lib/csv.ts`.
-  The other admin modules should copy this shape.
+- **Step 4 — Data Ustadz (SPEC §5.3) at `/admin/ustadz`:** same shape under
+  `src/features/ustadz/{api,schema,hooks}.ts` plus `teacher-form.tsx`, `create-teacher-dialog.tsx`,
+  `teacher-detail.tsx`. Photo upload to the `teacher-photos` bucket (0013); expertise is edited as a
+  comma-separated string and stored as Postgres `text[]`. Filter is `is_active` (aktif/nonaktif),
+  sort columns are `full_name` / `title` / `created_at`.
+
+  Both modules should be the shape new admin modules copy.
+
+- **Step 4 — Unit & Kelas (SPEC §5.4) at `/admin/unit-kelas`:** `src/features/kelas/{api,schema,
+hooks}.ts` plus `class-form.tsx`, `create-class-dialog.tsx`, `class-detail.tsx`. The roster comes
+  from a `students ( count )` PostgREST aggregate in the select (no extra query), wali kelas embeds
+  as `teachers ( id, full_name )` — unambiguous, classes has exactly one FK to teachers. Units are
+  read-only here (pre-seeded config; editing belongs to Pengaturan). Kelas deletion unlinks Santri
+  (`class_id set null`), which the ConfirmDialog states. Kelas mutations also invalidate
+  `["students", "options"]` so the Santri form's class select refreshes. The live SELECT + roster
+  query were verified against the cloud project directly (`unit code`, tahun ajaran, wali names and
+  per-class santri counts all resolve); e2e via browser was not run.
+
+- **Step 4 — Halaqah (SPEC §5.5) at `/admin/halaqah`:** `src/features/halaqah/{api,schema,hooks}.ts`
+  plus `halaqah-form.tsx`, `create-halaqah-dialog.tsx`, `halaqah-detail.tsx`. Membership lives in
+  `halaqah_members`, whose unique `(halaqah_id, student_id)` constraint forces **hard-delete on
+  removal** (re-adding a departed member is impossible with `left_at` set) — so the
+  `halaqah_members ( count )` list aggregate equals the live member count. The detail dialog
+  manages members inline: add from a candidate select (students minus members, cached separately),
+  remove behind a ConfirmDialog. Halaqah mutations invalidate `["students"]` because the Santri list
+  filters on the `halaqah_members!inner` join. Name uniqueness is global (unique constraint); Live
+  probe confirmed list/members/candidates/options queries against the cloud project.
+
 - **Step 2 groundwork:** `src/content/*`, `src/lib/content-api`, `src/components/shared/seo`,
   `src/hooks/use-count-up`, and per-tab admin content modules under `/admin/konten/*`.
 
@@ -32,8 +61,9 @@ real local Supabase stack.** Step 2 pages and the remaining admin modules are `S
   - its `public/logo.jpg` (150x150 JPEG) may be the school logo — confirm with the user before adopting.
   - its `supabase/schema.sql` seeded the RLS role model, now superseded by `supabase/migrations/`.
 - Decisions already made (do not re-litigate): scaffold fresh; include **ESLint + Prettier + Vitest**.
-- **Next up:** the remaining admin modules (Step 4–7) and the public pages (Step 2), which should read
-  their content from the database rather than from `src/content/*`.
+- **Next up:** Step 5 (Hafalan, Absensi, Jadwal) — the remaining admin modules — and the public
+  pages (Step 2), which should read their content from the database rather than from
+  `src/content/*`.
 
 ## 0.1 COMMANDS
 
@@ -111,17 +141,18 @@ Two details make a raw `insert into auth.users` unusable if you skip them, both 
   too, and normalises pre-existing rows as a repair path.
 
 **Cloud project:** `krnzemnhialpyefqyzfh`. Linked, and **all 12 migrations are applied** (verified with
-`npx supabase migration list --linked`). Seed counts match `0012_seed.sql`: units 3, academic_years 2,
-teachers 8, classes 6, surahs 114. `.env` points at it. The app accepts either
+`npx supabase migration list --linked`). Seed counts verified via authenticated `db:cloud:check`:
+units 3, academic_years 2, teachers 8, classes 6, surahs 114, students 21, guardians 21, halaqah 3,
+halaqah_members 17. `.env` points at it. The app accepts either
 `VITE_SUPABASE_PUBLISHABLE_KEY` (current dashboard name, key starts with `sb_publishable_`) or the legacy
 `VITE_SUPABASE_ANON_KEY`; `src/lib/supabase.ts` prefers the former.
 
-**Still no users on cloud** (0 rows in `auth.users` as of 2026-10-10), so login fails with
-`invalid_credentials`. Create the first admin, then a `ustadz` and a `wali_santri` account to exercise
-the role guards:
+**Cloud admin account exists** (created 2026-10-11): `ridhoauliama97@gmail.com` with role `admin`.
+Login verified end-to-end with `SMIS_ADMIN_EMAIL` / `SMIS_ADMIN_PASSWORD` via `npm run db:cloud:check`.
+Create additional `ustadz` and `wali_santri` accounts to exercise the role guards:
 
 ```bash
-npm run user:create -- --email admin@<domain> --role admin --name "<Nama>"
+npm run user:create -- --email <email> --role <admin|ustadz|wali_santri> --name "<Nama>"
 ```
 
 Use real, individual addresses. Do not reuse the local dev password here — this is production.
