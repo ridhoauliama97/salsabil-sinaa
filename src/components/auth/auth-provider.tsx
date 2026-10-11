@@ -31,7 +31,12 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
     const { data: subscription } = supabase.auth.onAuthStateChange((_event, next) => {
       setSession(next);
-      if (!next) {
+      // A session arriving means the roles lookup below is about to run: keep
+      // loading true in this same state batch, otherwise RoleGuard renders
+      // once with `roles: []` and bounces the fresh sign-in to "/".
+      if (next) {
+        setLoading(true);
+      } else {
         setRoles([]);
         setLoading(false);
       }
@@ -48,8 +53,14 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     const userId = session?.user.id;
     if (!userId) {
       setRoles([]);
+      setLoading(false);
       return;
     }
+
+    // Role lookup is pending: keep `loading` true so RoleGuard waits instead of
+    // treating `roles: []` as "unauthorized" and bouncing a fresh login back
+    // to the landing page (the redirect-to-/ bug).
+    setLoading(true);
 
     let active = true;
     void supabase

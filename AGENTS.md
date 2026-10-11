@@ -73,7 +73,16 @@ Pengumuman, Konten, Pengguna, Pengaturan, Log) remain `Segera` placeholders.
   — they are the owner-vetted short-string seed; keep both in sync until Step 2 swaps the
   public pages over to the DB, then `src/content/*` retires. Idempotent like the rest, with a
   self-check block; pgTAP plan raised to 55.
-- **Auth:** Supabase Auth + `user_roles` lookup + `RoleGuard` on `/admin`. Login verified end to end.
+- **Auth:** Supabase Auth + `user_roles` lookup + `RoleGuard` on `/admin`. Login verified end
+  to end. **Redirect fixes (2026-10-11):** a fresh sign-in used to land on `/` because the
+  `roles` query was still in flight while `loading` was already false — RoleGuard saw
+  `roles: []` and bounced; the provider now sets `loading: true` in the same batch as a
+  session arriving (onAuthStateChange + the roles effect), so the guard waits for the
+  lookup. `/login` also redirects a signed-in visitor straight to the dashboard (state
+  `from` respected) instead of showing the form again, with a settling state while auth
+  resolves (`login.test.tsx` covers all three paths). Test env: jsdom now stubs
+  `ResizeObserver` (Radix uses it) alongside the existing `matchMedia`/`scrollIntoView`
+  fallbacks.
 - **Step 4 — Data Santri (SPEC §5.2) at `/admin/santri`:** `src/features/santri/{api,schema,hooks}.ts`
   plus `student-form.tsx`, `create-student-dialog.tsx`, `student-detail.tsx`. Server-side filtering,
   sorting and pagination; photo upload to the `student-photos` bucket; CSV export via `src/lib/csv.ts`.

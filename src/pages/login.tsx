@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -31,7 +31,7 @@ export default function Login() {
   const [formError, setFormError] = useState<string | null>(null);
   const navigate = useNavigate();
   const location = useLocation();
-  const { signIn } = useAuth();
+  const { signIn, session, loading: authLoading } = useAuth();
 
   const form = useForm<LoginValues>({
     resolver: zodResolver(loginSchema),
@@ -42,6 +42,15 @@ export default function Login() {
   // Where to go after a successful sign-in: back to the guarded page that sent
   // the visitor here, otherwise the admin dashboard.
   const from = (location.state as { from?: string } | null)?.from ?? "/admin";
+
+  // Already signed in (e.g. re-opening /login from a bookmark)? The login form
+  // is meaningless then — continue to the dashboard instead. Waits for the
+  // auth state to settle so a returning visitor never flashes the form.
+  useEffect(() => {
+    if (!authLoading && session) {
+      navigate(from, { replace: true });
+    }
+  }, [authLoading, session, from, navigate]);
 
   const onSubmit = async (values: LoginValues) => {
     setSubmitting(true);
@@ -63,6 +72,14 @@ export default function Login() {
 
   const emailError = form.formState.errors.email?.message;
   const passwordError = form.formState.errors.password?.message;
+
+  if (authLoading) {
+    return (
+      <p className="text-sm text-muted-foreground" role="status">
+        Memuat sesi…
+      </p>
+    );
+  }
 
   return (
     <Card>
