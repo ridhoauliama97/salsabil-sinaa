@@ -18,7 +18,7 @@
 -- ---------------------------------------------------------------------------
 insert into public.schedules
   (title, unit_id, class_id, halaqah_id, teacher_id, day_of_week, start_time, end_time, room, academic_year_id)
-select s.title, u.id, c.id, h.id, t.id, s.day_of_week, s.start_time, s.end_time, s.room, ay.id
+select s.title, u.id, c.id, h.id, t.id, s.day_of_week, s.start_time::time, s.end_time::time, s.room, ay.id
 from (values
   -- RA: pagi 07.30–09.00, Senin–Jumat
   ('Diniyah RA',   'RA',  'Kelas A', null, 'Ustadz Fajar Setiawan, S.Pd.', 1, '07:30', '09:00', 'Ruang RA-1'),
@@ -66,7 +66,10 @@ left join public.halaqah h on h.name = s.halaqah_name
 left join public.teachers t on t.full_name = s.teacher_name
 where not exists (
   select 1 from public.schedules js
-  where js.title = s.title and js.day_of_week = s.day_of_week and js.start_time = s.start_time
+  where js.title = s.title and js.day_of_week = s.day_of_week
+    -- VALUES literals infer as text; cast to the column's time type or the
+    -- comparison fails with "operator does not exist: time = text".
+    and js.start_time = s.start_time::time
 );
 
 -- ---------------------------------------------------------------------------

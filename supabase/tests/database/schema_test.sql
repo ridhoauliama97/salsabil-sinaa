@@ -6,7 +6,7 @@
 
 begin;
 
-select plan(43);
+select plan(55);
 
 -- ---------------------------------------------------------------------------
 -- Regression: duplicate `students_gender_check` constraint aborted migration
@@ -326,6 +326,50 @@ select set_eq(
   $$ select count(*)::int from public.lesson_progress lp
      join public.students st on st.id = lp.student_id where st.nis <> 'NIS-KEU' $$,
   $$ values (34::int) $$, 'seed memuat 2 catatan pelajaran per Santri aktif'
+);
+-- Migration 0016 — website content seeds (SPEC §3/§5.14).
+select set_eq(
+  $$ select count(*)::int from public.programs $$,
+  $$ values (4::int) $$, 'seed memuat 4 program (RA/TPA/MDA/Tahfiz)'
+);
+select set_eq(
+  $$ select count(*)::int from public.activities where is_published $$,
+  $$ values (8::int) $$, 'seed memuat 8 kegiatan terpublikasi'
+);
+select set_eq(
+  $$ select count(*)::int from public.news where is_published $$,
+  $$ values (5::int) $$, 'seed memuat 5 berita terpublikasi'
+);
+select set_eq(
+  $$ select count(*)::int from public.gallery $$,
+  $$ values (8::int) $$, 'seed memuat 8 foto galeri'
+);
+select set_eq(
+  $$ select count(*)::int from public.testimonials $$,
+  $$ values (3::int) $$, 'seed memuat 3 testimoni wali'
+);
+select set_eq(
+  $$ select count(*)::int from public.announcements $$,
+  $$ values (3::int) $$, 'seed memuat 3 pengumuman'
+);
+select set_eq(
+  $$ select count(*)::int from public.admissions $$,
+  $$ values (3::int) $$, 'seed memuat 3 pendaftar PPDB contoh'
+);
+select set_eq(
+  $$ select count(*)::int from public.contact_messages $$,
+  $$ values (3::int) $$, 'seed memuat 3 pesan kontak contoh'
+);
+-- All four single-row tables must be filled: the union yields exactly one
+-- row when every one of them has one.
+select set_eq(
+  $$ select count(*)::int from (
+       select 1 from public.about_content
+       union select 1 from public.vision_content
+       union select 1 from public.admission_content
+       union select 1 from public.school_settings
+     ) t $$,
+  $$ values (1::int) $$, 'tentang/visi/ppdb/pengaturan terisi satu baris'
 );
 
 select * from finish();

@@ -28,6 +28,15 @@ seeds schedules, attendance, setoran, and targets).** Step 2 pages and the Step 
   `0015_materi_seed.sql` seeds `lesson_progress`: 2 records per active Santri (RA/TPA through
   Iqra levels, MDA through diniyah lessons), guarded by a `not exists` on
   (student_id, lesson_date, lesson_title) with the same self-check pattern.
+  `0016_website_seed.sql` seeds demo data for **every konten website menu** (SPEC §3/§5.14):
+  `school_settings` (Kontak/Beranda shell), programs (RA/TPA/MDA/Tahfiz), activities (2 ×
+  tahfiz/ibadah/pembelajaran/event, all published), news (5 published), gallery (8 picsum
+  placeholders — swap with real photos when uploads exist), testimonials (3 short highlights),
+  about/vision/admission single-row content, plus 3 announcements, 3 demo PPDB applicants and
+  3 contact messages. The about/vision/programs strings **mirror `src/content/*` verbatim**
+  — they are the owner-vetted short-string seed; keep both in sync until Step 2 swaps the
+  public pages over to the DB, then `src/content/*` retires. Idempotent like the rest, with a
+  self-check block; pgTAP plan raised to 55.
 - **Auth:** Supabase Auth + `user_roles` lookup + `RoleGuard` on `/admin`. Login verified end to end.
 - **Step 4 — Data Santri (SPEC §5.2) at `/admin/santri`:** `src/features/santri/{api,schema,hooks}.ts`
   plus `student-form.tsx`, `create-student-dialog.tsx`, `student-detail.tsx`. Server-side filtering,
@@ -123,6 +132,12 @@ are "latest reached by date", not graded.
   changes for the cloud project will go through `npm run db:push` (CLI-linked, no Docker
   needed); Vercel builds must receive `VITE_SUPABASE_URL` + publishable key as build-time env
   vars (see the Env entry in §0.2).
+
+- **Cloud state (2026-10-11): all 16 migrations applied via `npm run db:push`** — 0014 (Step 5
+  seeds), 0015 (lesson_progress) and 0016 (website content) landed on the live cloud project,
+  verified via REST (4 programs, 5 news, 8 activities, 8 gallery, 3 testimonials). Sites get
+  real content without any further seeding; pgTAP verification of these seeds stays deferred
+  with issue #1 until a Postgres/Docker-capable run exists.
 
 - **Vercel project is set up (2026-10-11):** project `salsabil-sinna` (owner scope
   `ridhoauliama97`) linked to this repo, GitHub repo `ridhoauliama97/salsabil-sinaa` connected
@@ -250,6 +265,17 @@ For day-to-day work prefer the local stack: `npm run db:start` plus the admin bo
   strings with a `/^\d+$/` refine and convert once in `to*Input` (the halaqah `capacity` pattern
   every form now follows). Also note RHF captures the resolver once: a schema that depends on
   async data (surah → `ayah_count`) must live behind a `useRef` read by a stable resolver wrapper.
+- **Website-seed tables mix `text[]` and `jsonb`.** List columns (`profile`, `mission`,
+  `objectives`, `requirements`, `documents`, plus `highlights`/`features`/`body`) are
+  `text[]`; object/structured ones (`history`, `leadership`, `facilities`, `values`, `flow`,
+  `faq`) are `jsonb`. Writing `'[…]'::jsonb` into a `text[]` column fails with SQLSTATE 42804 —
+  write the list as `array['a','b']::text[]` (0016 does this, verified on the cloud push).
+- **`time` literals inside VALUES infer as `text`.** Comparing/joining them with a real
+  `time` column (`js.start_time = s.start_time`) raises SQLSTATE 42883 ("operator does not
+  exist: time = text"), and inserting them into a `time` column raises 42804 — both need an
+  explicit `::time` cast (the 0014 schedule seed carries these casts). Neither bug surfaced
+  in any unit test; only the real cloud `db:push` caught it, which is exactly what issue #1
+  is about for the pgTAP suite.
 - **Node on this machine is v25.9.0, which Vite/Vitest/jsdom do not declare support for** (they want
   `^22.22.2 || ^24.15.0 || >=26.0.0`). `npm install` prints `EBADENGINE` warnings. Everything currently
   passes, but if you hit odd runtime errors in tooling, switch Node via a version manager first.
