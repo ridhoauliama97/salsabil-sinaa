@@ -124,6 +124,14 @@ are "latest reached by date", not graded.
   needed); Vercel builds must receive `VITE_SUPABASE_URL` + publishable key as build-time env
   vars (see the Env entry in §0.2).
 
+- **Vercel project is set up (2026-10-11):** project `salsabil-sinna` (owner scope
+  `ridhoauliama97`) linked to this repo, GitHub repo `ridhoauliama97/salsabil-sinaa` connected
+  so **every push to `main` auto-deploys to production**. Env vars `VITE_SUPABASE_URL` and
+  `VITE_SUPABASE_PUBLISHABLE_KEY` are set on all three environments from the local `.env`.
+  `vercel.json` carries the SPA rewrite (`/(.*)` → `/index.html` so React Router routes
+  survive a hard refresh) plus immutable caching for `/assets/*`. Deploys from the CLI:
+  `vercel --prod --yes`. Note: the CLI pins no Node version — Vercel runs its own Node.
+
 ## 0.1 COMMANDS
 
 | Task                                 | Command                                                                     |
