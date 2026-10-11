@@ -31,7 +31,12 @@ Pengumuman, Konten, Pengguna, Pengaturan, Log) remain `Segera` placeholders.
   images carry width/height + `loading="lazy"` inside fixed-aspect wrappers (no layout
   shift), icons are lucide SVG with `aria-hidden` when decorative, icon-only actions carry
   `aria-label`, and form errors stay inline via `FormField` + `fieldA11y`. Beranda statistics
-  remain curated constants (see the STAT note) until Pengaturan exposes editable counts.
+  come **realtime** from the `public_site_stats()`
+  security-definer RPC (migration 0017, aggregate-only so anon visitors never touch the
+  staff-gated tables): santri aktif, ustadz/ustadzah, halaqah, plus `teachingYears` computed
+  as now − `founded_year` (min year of `about_content.history`, seeded 2009). The fallback
+  constants (`FALLBACK_STATS` in content-api) kick in only while loading or without
+  credentials.
 
 - **Database:** 33 tables across `supabase/migrations/0001–0010`, all 33 with RLS enabled, plus
   `0011_storage.sql` (buckets + policies), `0012_seed.sql` (seed data) and `0013_teacher_storage.sql`
@@ -132,10 +137,8 @@ are "latest reached by date", not graded.
   - its `supabase/schema.sql` seeded the RLS role model, now superseded by `supabase/migrations/`.
 - Decisions already made (do not re-litigate): scaffold fresh; include **ESLint + Prettier + Vitest**.
 - **Next up:** Step 6 (Keuangan (SPP) + PPDB) — the remaining transactional modules — then
-  Step 7 content/system modules, and the public pages (Step 2), which should read their
-  content from the database rather than from `src/content/*`. The Step 5 modules' e2e browser
-  passes and the `0014`/`0015` seed migrations' pgTAP runs are still pending the local stack
-  (`npm run db:start` + `npm run db:test`; Docker daemon was down at build time).
+  Step 7 content/system modules. e2e browser passes (Step 5 modules + public pages) and the
+  seed migrations' pgTAP runs remain deferred with issue #1 until a Docker-capable run.
 
 - **Open issues on GitHub** (`ridhoauliama97/salsabil-sinaa`):
   #1 pgTAP for seeds 0014/0015 · #2 live-probe Step 5 queries on the cloud project · #3 e2e
@@ -153,11 +156,12 @@ are "latest reached by date", not graded.
   needed); Vercel builds must receive `VITE_SUPABASE_URL` + publishable key as build-time env
   vars (see the Env entry in §0.2).
 
-- **Cloud state (2026-10-11): all 16 migrations applied via `npm run db:push`** — 0014 (Step 5
+- **Cloud state (2026-10-11): all 17 migrations applied via `npm run db:push`** — 0014 (Step 5
   seeds), 0015 (lesson_progress) and 0016 (website content) landed on the live cloud project,
   verified via REST (4 programs, 5 news, 8 activities, 8 gallery, 3 testimonials). Sites get
   real content without any further seeding; pgTAP verification of these seeds stays deferred
-  with issue #1 until a Postgres/Docker-capable run exists.
+  with issue #1 until a Postgres/Docker-capable run exists. 0017 adds `public_site_stats()`
+  (17 santri aktif · 8 ustadz · 3 halaqah · berdiri 2009), verified via the anon REST rpc.
 
 - **Vercel project is set up (2026-10-11):** project `salsabil-sinna` (owner scope
   `ridhoauliama97`) linked to this repo, GitHub repo `ridhoauliama97/salsabil-sinaa` connected

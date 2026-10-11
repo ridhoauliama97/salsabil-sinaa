@@ -37,6 +37,28 @@ export const contentKeys = {
   gallery: ["content", "gallery"] as const,
   admission: ["content", "admission"] as const,
   settings: ["content", "settings"] as const,
+  stats: ["content", "stats"] as const,
+};
+
+export interface SiteStats {
+  santriCount: number;
+  teacherCount: number;
+  halaqahCount: number;
+  foundedYear: number;
+  /** Current date − founded year, i.e. years the school has been teaching. */
+  teachingYears: number;
+}
+
+/**
+ * Offline-fallback figures (earlier: the hero constants). They match the
+ * production seed so the landing page keeps a plausible order of magnitude
+ * while credentials are missing or the RPC is unreachable.
+ */
+export const FALLBACK_STATS: Omit<SiteStats, "teachingYears"> = {
+  santriCount: 21,
+  teacherCount: 8,
+  halaqahCount: 3,
+  foundedYear: 2009,
 };
 
 // ---------------------------------------------------------------------------
@@ -418,6 +440,38 @@ export function useGallery() {
         image: (row.image_url ?? null) as string | null,
         tone: row.tone as number,
       }));
+    },
+    staleTime: 5 * 60_000,
+  });
+}
+
+/**
+ * Landing statistics via the `public_site_stats()` security-definer RPC
+ * (migration 0017): the visitor never reads student rows, only aggregates.
+ * `teachingYears` is now − founded year, computed here so it always reflects
+ * "today" without a database round-trip.
+ */
+export function useSiteStats() {
+  return useQuery({
+    queryKey: contentKeys.stats,
+    queryFn: async (): Promise<SiteStats> => {
+      if (!supabaseReady) {
+        return { ...FALLBACK_STATS, teachingYears: new Date().getFullYear() - FALLBACK_STATS.foundedYear };
+      }
+      const { data, error } = await supabase.rpc("public_site_stats");
+      if (error) throw error;
+      const row = (data?.[0] ?? {}) as unknown as RawRow;
+      const santriCount = (row.santri_count ?? 0) as number;
+      const teacherCount = (row.teacher_count ?? 0) as number;
+      const halaqahCount = (row.halaqah_count ?? 0) as number;
+      const foundedYear = (row.founded_year ?? 2009) as number;
+      return {
+        santriCount,
+        teacherCount,
+        halaqahCount,
+        foundedYear,
+        teachingYears: new Date().getFullYear() - foundedYear,
+      };
     },
     staleTime: 5 * 60_000,
   });

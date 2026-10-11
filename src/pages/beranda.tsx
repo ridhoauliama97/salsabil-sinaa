@@ -13,25 +13,20 @@ import { Card, CardContent } from "@/components/ui/card";
 import {
   useActivities,
   useNews,
+  useSiteStats,
   useTestimonials,
   useUnitPrograms,
+  FALLBACK_STATS,
 } from "@/lib/content-api";
 import { formatIdr, formatTanggal } from "@/lib/format";
 import { loadArabicFont } from "@/lib/fonts";
 import { SITE } from "@/lib/site";
 import { useCountUp } from "@/hooks/use-count-up";
 
-/** Landing statistics. Public tables are staff-gated, so these stay curated
- * constants until the Pengaturan module exposes editable site statistics
- * (SPEC §8 — numbers should mirror the school's real figures). */
-const STATS = [
-  { label: "Santri aktif", target: 21, hint: "RA, TPA, dan MDA" },
-  { label: "Ustadz & ustadzah", target: 8, hint: "Tahfiz dan diniyah" },
-  { label: "Halaqah", target: 3, hint: "Musyrif tetap" },
-  { label: "Tahun mengajar", target: 15, hint: "Berdiri sejak 2009" },
-];
-
-function Stat({ target, label, hint }: (typeof STATS)[number]) {
+/** Landing statistics come from the `public_site_stats()` RPC via
+ * `useSiteStats` (see below) — a security-definer aggregate so anon visitors
+ * never touch the staff-gated student tables (migration 0017). */
+function Stat({ target, label, hint }: { target: number; label: string; hint: string }) {
   const { value, ref } = useCountUp(target);
   return (
     <div
@@ -61,6 +56,24 @@ export default function Beranda() {
   const { data: activities } = useActivities();
   const { data: news } = useNews();
   const { data: testimonials } = useTestimonials();
+
+  // Statistics: realtime from public_site_stats(); the fallback constants keep
+  // the page presentable while loading or without credentials.
+  const { data: stats } = useSiteStats();
+  const statsData = stats ?? {
+    ...FALLBACK_STATS,
+    teachingYears: new Date().getFullYear() - FALLBACK_STATS.foundedYear,
+  };
+  const statList = [
+    { label: "Santri aktif", target: statsData.santriCount, hint: "RA, TPA, dan MDA" },
+    { label: "Ustadz & ustadzah", target: statsData.teacherCount, hint: "Tahfiz dan diniyah" },
+    { label: "Halaqah", target: statsData.halaqahCount, hint: "Musyrif tetap" },
+    {
+      label: "Tahun mengajar",
+      target: statsData.teachingYears,
+      hint: `Berdiri sejak ${statsData.foundedYear}`,
+    },
+  ];
 
   return (
     <div className="space-y-16 sm:space-y-20">
@@ -117,7 +130,7 @@ export default function Beranda() {
           Sekolah dalam Angka
         </SectionTitle>
         <div className="grid grid-cols-2 gap-4 rounded-xl border bg-card p-6 sm:gap-6 lg:grid-cols-4">
-          {STATS.map((stat) => (
+          {statList.map((stat) => (
             <Stat key={stat.label} {...stat} />
           ))}
         </div>

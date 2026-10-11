@@ -6,7 +6,7 @@
 
 begin;
 
-select plan(55);
+select plan(58);
 
 -- ---------------------------------------------------------------------------
 -- Regression: duplicate `students_gender_check` constraint aborted migration
@@ -370,6 +370,21 @@ select set_eq(
        union select 1 from public.school_settings
      ) t $$,
   $$ values (1::int) $$, 'tentang/visi/ppdb/pengaturan terisi satu baris'
+);
+
+-- Migration 0017 — public_site_stats() must mirror direct filters, minus the
+-- fixture rows the conflict-detection block inserted above.
+select has_function('public', 'public_site_stats', 'fungsi statistik publik ada');
+select is(
+  (select santri_count::text from public.public_site_stats()),
+  (select count(*)::text from public.students
+    where status = 'aktif' and nis <> 'NIS-KEU'),
+  'santri_count cocok dengan hitungan langsung'
+);
+select is(
+  (select founded_year::text from public.public_site_stats()),
+  '2009',
+  'tahun berdiri diambil dari sejarah (about_content)'
 );
 
 select * from finish();
