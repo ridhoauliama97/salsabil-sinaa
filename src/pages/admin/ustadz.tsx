@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { Download, Eye, Pencil, Plus, Trash2, UserRoundPlus } from "lucide-react";
+import { Download, Eye, Pencil, Plus, Power, Trash2, UserRoundPlus } from "lucide-react";
 import { toast } from "sonner";
 
 import { ConfirmDialog } from "@/components/shared/confirm-dialog";
@@ -20,7 +20,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { TeacherForm } from "@/features/ustadz/teacher-form";
 import { CreateTeacherDialog } from "@/features/ustadz/create-teacher-dialog";
 import { TeacherDetail } from "@/features/ustadz/teacher-detail";
-import { useDeleteTeacher, useTeachers } from "@/features/ustadz/hooks";
+import { useDeleteTeacher, useTeachers, useUpdateTeacher } from "@/features/ustadz/hooks";
 import type { TeacherRow } from "@/features/ustadz/api";
 import { exportCsv } from "@/lib/csv";
 import { ToneBadge } from "@/components/shared/status-badge";
@@ -49,6 +49,7 @@ export default function Ustadz() {
   const [deleting, setDeleting] = useState<TeacherRow | null>(null);
 
   const deleteTeacher = useDeleteTeacher();
+  const updateTeacher = useUpdateTeacher();
 
   const filters = useMemo(
     () => ({
@@ -176,9 +177,40 @@ export default function Ustadz() {
       header: "Status",
       sortValue: (row) => (row.is_active ? "aktif" : "nonaktif"),
       cell: (row) => (
-        <ToneBadge tone={row.is_active ? "success" : "neutral"}>
-          {row.is_active ? "Aktif" : "Nonaktif"}
-        </ToneBadge>
+        <div className="flex items-center justify-center gap-1">
+          <ToneBadge tone={row.is_active ? "success" : "neutral"}>
+            {row.is_active ? "Aktif" : "Nonaktif"}
+          </ToneBadge>
+          <Button
+            variant="ghost"
+            size="icon"
+            className="h-7 w-7 text-muted-foreground hover:text-primary"
+            disabled={updateTeacher.isPending}
+            onClick={async () => {
+              try {
+                await updateTeacher.mutateAsync({
+                  id: row.id,
+                  input: { is_active: !row.is_active },
+                });
+                toast.success(
+                  row.is_active
+                    ? `${row.full_name} dijadikan nonaktif.`
+                    : `${row.full_name} diaktifkan kembali.`,
+                );
+              } catch (cause) {
+                toast.error("Gagal mengubah status ustadz.", {
+                  description: cause instanceof Error ? cause.message : "Coba lagi.",
+                });
+              }
+            }}
+            aria-label={
+              row.is_active ? `Nonaktifkan ${row.full_name}` : `Aktifkan ${row.full_name}`
+            }
+            title={row.is_active ? "Nonaktifkan" : "Aktifkan"}
+          >
+            <Power className="h-3.5 w-3.5" aria-hidden="true" />
+          </Button>
+        </div>
       ),
       align: "center",
     },

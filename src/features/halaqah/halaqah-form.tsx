@@ -110,6 +110,24 @@ export function HalaqahForm({ open, onOpenChange, halaqah, onSaved }: HalaqahFor
         </DialogHeader>
 
         <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4" noValidate>
+
+          {/* Status first so it is visible without scrolling the whole form. */}
+          <div className="flex items-center justify-between rounded-md border px-4 py-3">
+            <div className="space-y-0.5">
+              <p className="text-sm font-medium">Status Aktif</p>
+              <p className="text-xs text-muted-foreground">
+                Halaqah nonaktif tidak muncul di daftar penugasan baru.
+              </p>
+            </div>
+            <Switch
+              checked={form.watch("is_active")}
+              onCheckedChange={(checked) =>
+                form.setValue("is_active", checked, { shouldDirty: true })
+              }
+              disabled={busy}
+              aria-label="Status aktif halaqah"
+            />
+          </div>
           <FormField label="Nama Halaqah" htmlFor="name" error={errors.name?.message} required>
             <Input
               {...fieldA11y("name", undefined, errors.name?.message)}
@@ -223,23 +241,6 @@ export function HalaqahForm({ open, onOpenChange, halaqah, onSaved }: HalaqahFor
               </SelectContent>
             </Select>
           </FormField>
-
-          <div className="flex items-center justify-between rounded-md border px-4 py-3">
-            <div className="space-y-0.5">
-              <p className="text-sm font-medium">Status Aktif</p>
-              <p className="text-xs text-muted-foreground">
-                Halaqah nonaktif tidak muncul di daftar penugasan baru.
-              </p>
-            </div>
-            <Switch
-              checked={form.watch("is_active")}
-              onCheckedChange={(checked) =>
-                form.setValue("is_active", checked, { shouldDirty: true })
-              }
-              disabled={busy}
-              aria-label="Status aktif halaqah"
-            />
-          </div>
 
           <DialogFooter>
             <Button

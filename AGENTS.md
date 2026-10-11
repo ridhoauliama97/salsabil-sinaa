@@ -40,6 +40,9 @@ Pengumuman, Konten, Pengguna, Pengaturan, Log) remain `Segera` placeholders.
   invalidate the `["content"]` namespace, and the stats query uses `staleTime: 30s` +
   `refetchOnMount: "always"`, so every landing-page entry shows current aggregates; the
   other three counts only move when those rows actually change (`is_active`/status).
+  Discoverability fix (2026-10-11): the "Status Aktif" switch sits at the *top* of both edit
+  forms (Ustadz, Halaqah), and both list pages carry a one-click Power toggle in the Status
+  column — `updateTeacher`/`updateHalaqah` now accept `Partial` payloads for it.
 
 - **Database:** 33 tables across `supabase/migrations/0001–0010`, all 33 with RLS enabled, plus
   `0011_storage.sql` (buckets + policies), `0012_seed.sql` (seed data) and `0013_teacher_storage.sql`

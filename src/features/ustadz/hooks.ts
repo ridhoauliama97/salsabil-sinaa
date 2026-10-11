@@ -63,7 +63,8 @@ export function useCreateTeacher() {
 export function useUpdateTeacher() {
   const invalidate = useInvalidateTeachers();
   return useMutation({
-    mutationFn: ({ id, input }: { id: string; input: TeacherInput }) => updateTeacher(id, input),
+    mutationFn: ({ id, input }: { id: string; input: Partial<TeacherInput> }) =>
+      updateTeacher(id, input),
     onSuccess: invalidate,
   });
 }

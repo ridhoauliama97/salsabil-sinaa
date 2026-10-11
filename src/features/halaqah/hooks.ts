@@ -99,7 +99,8 @@ export function useCreateHalaqah() {
 export function useUpdateHalaqah() {
   const invalidate = useInvalidateHalaqah();
   return useMutation({
-    mutationFn: ({ id, input }: { id: string; input: HalaqahInput }) => updateHalaqah(id, input),
+    mutationFn: ({ id, input }: { id: string; input: Partial<HalaqahInput> }) =>
+      updateHalaqah(id, input),
     onSuccess: invalidate,
   });
 }

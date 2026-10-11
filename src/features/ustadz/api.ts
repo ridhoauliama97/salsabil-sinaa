@@ -131,7 +131,7 @@ export async function createTeacher(input: TeacherInput): Promise<void> {
   if (error) throw error;
 }
 
-export async function updateTeacher(id: string, input: TeacherInput): Promise<void> {
+export async function updateTeacher(id: string, input: Partial<TeacherInput>): Promise<void> {
   const { error } = await supabase.from("teachers").update(input).eq("id", id);
   if (error) throw error;
 }

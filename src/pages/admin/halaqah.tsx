@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { Download, Eye, Pencil, Plus, Trash2 } from "lucide-react";
+import { Download, Eye, Pencil, Plus, Power, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 
 import { ConfirmDialog } from "@/components/shared/confirm-dialog";
@@ -21,7 +21,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { HalaqahForm } from "@/features/halaqah/halaqah-form";
 import { CreateHalaqahDialog } from "@/features/halaqah/create-halaqah-dialog";
 import { HalaqahDetail } from "@/features/halaqah/halaqah-detail";
-import { useDeleteHalaqah, useHalaqah, useHalaqahFormOptions } from "@/features/halaqah/hooks";
+import { useDeleteHalaqah, useHalaqah, useHalaqahFormOptions, useUpdateHalaqah } from "@/features/halaqah/hooks";
 import type { HalaqahRow } from "@/features/halaqah/api";
 import { exportCsv } from "@/lib/csv";
 
@@ -53,6 +53,7 @@ export default function Halaqah() {
 
   const { data: options } = useHalaqahFormOptions();
   const deleteHalaqah = useDeleteHalaqah();
+  const updateHalaqah = useUpdateHalaqah();
 
   const filters = useMemo(
     () => ({
@@ -173,9 +174,40 @@ export default function Halaqah() {
       header: "Status",
       sortValue: (row) => (row.is_active ? "aktif" : "nonaktif"),
       cell: (row) => (
-        <ToneBadge tone={row.is_active ? "success" : "neutral"}>
-          {row.is_active ? "Aktif" : "Nonaktif"}
-        </ToneBadge>
+        <div className="flex items-center justify-center gap-1">
+          <ToneBadge tone={row.is_active ? "success" : "neutral"}>
+            {row.is_active ? "Aktif" : "Nonaktif"}
+          </ToneBadge>
+          <Button
+            variant="ghost"
+            size="icon"
+            className="h-7 w-7 text-muted-foreground hover:text-primary"
+            disabled={updateHalaqah.isPending}
+            onClick={async () => {
+              try {
+                await updateHalaqah.mutateAsync({
+                  id: row.id,
+                  input: { is_active: !row.is_active },
+                });
+                toast.success(
+                  row.is_active
+                    ? `${row.name} dijadikan nonaktif.`
+                    : `${row.name} diaktifkan kembali.`,
+                );
+              } catch (cause) {
+                toast.error("Gagal mengubah status halaqah.", {
+                  description: cause instanceof Error ? cause.message : "Coba lagi.",
+                });
+              }
+            }}
+            aria-label={
+              row.is_active ? `Nonaktifkan ${row.name}` : `Aktifkan ${row.name}`
+            }
+            title={row.is_active ? "Nonaktifkan" : "Aktifkan"}
+          >
+            <Power className="h-3.5 w-3.5" aria-hidden="true" />
+          </Button>
+        </div>
       ),
       align: "center",
     },

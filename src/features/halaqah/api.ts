@@ -277,7 +277,7 @@ export async function createHalaqah(input: HalaqahInput): Promise<void> {
   if (error) throw error;
 }
 
-export async function updateHalaqah(id: string, input: HalaqahInput): Promise<void> {
+export async function updateHalaqah(id: string, input: Partial<HalaqahInput>): Promise<void> {
   const { error } = await supabase.from("halaqah").update(input).eq("id", id);
   if (error) throw error;
 }

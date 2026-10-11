@@ -111,6 +111,24 @@ export function TeacherForm({ open, onOpenChange, teacher, onSaved }: TeacherFor
         </DialogHeader>
 
         <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6" noValidate>
+          {/* Status first so it is visible without scrolling the whole form. */}
+          <div className="flex items-center justify-between rounded-md border px-4 py-3">
+            <div className="space-y-0.5">
+              <p className="text-sm font-medium">Status Aktif</p>
+              <p className="text-xs text-muted-foreground">
+                Ustadz nonaktif tidak muncul di daftar penugasan baru.
+              </p>
+            </div>
+            <Switch
+              checked={form.watch("is_active")}
+              onCheckedChange={(checked) =>
+                form.setValue("is_active", checked, { shouldDirty: true })
+              }
+              disabled={busy}
+              aria-label="Status aktif ustadz"
+            />
+          </div>
+
           <section className="space-y-4">
             <h3 className="text-sm font-semibold uppercase tracking-wide text-muted-foreground">
               Identitas
@@ -215,22 +233,6 @@ export function TeacherForm({ open, onOpenChange, teacher, onSaved }: TeacherFor
               />
             </FormField>
 
-            <div className="flex items-center justify-between rounded-md border px-4 py-3">
-              <div className="space-y-0.5">
-                <p className="text-sm font-medium">Status Aktif</p>
-                <p className="text-xs text-muted-foreground">
-                  Ustadz nonaktif tidak muncul di daftar penugasan baru.
-                </p>
-              </div>
-              <Switch
-                checked={form.watch("is_active")}
-                onCheckedChange={(checked) =>
-                  form.setValue("is_active", checked, { shouldDirty: true })
-                }
-                disabled={busy}
-                aria-label="Status aktif ustadz"
-              />
-            </div>
           </section>
 
           <DialogFooter>
