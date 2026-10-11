@@ -147,6 +147,17 @@ are "latest reached by date", not graded.
   survive a hard refresh) plus immutable caching for `/assets/*`. Deploys from the CLI:
   `vercel --prod --yes`. Note: the CLI pins no Node version — Vercel runs its own Node.
 
+- **Supabase storage connected on Vercel (2026-10-11):** the owner linked the Supabase project
+  via Vercel's Storage menu as `supabase-salsabil-sinaa`. Vercel injects `STORAGE_*` vars
+  (postgres pooler/non-pooling URLs, anon/service-role/secret keys, JWT secret, OIDC token)
+  into the project's environments; `vercel link` pulls them into local `.env.local` (gitignored).
+  Safety notes: Vite only exposes `VITE_*` to the client bundle, so the server-only secrets
+  (service-role/secret keys, `STORAGE_POSTGRES_PASSWORD`) never reach the browser, and
+  `NEXT_PUBLIC_*` is a Next.js convention that Vite ignores. The app's client credentials
+  remain the manually-set `VITE_SUPABASE_URL` / `VITE_SUPABASE_PUBLISHABLE_KEY` — no rename
+  to the `STORAGE_*` names. Bonus: `STORAGE_POSTGRES_URL_NON_POOLING` means a future pgTAP /
+  psql run can reach the cloud DB directly (no Docker, no CLI auth) when needed.
+
 ## 0.1 COMMANDS
 
 | Task                                 | Command                                                                     |
