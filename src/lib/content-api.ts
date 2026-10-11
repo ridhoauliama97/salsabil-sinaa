@@ -460,6 +460,9 @@ export function useSiteStats() {
       }
       const { data, error } = await supabase.rpc("public_site_stats");
       if (error) throw error;
+      // (administrators' create/update/delete invalidate ["content"], so this
+      // refetches fresh aggregates right after a change; the always-on-mount
+      // refetch below covers direct re-entries to the landing page)
       const row = (data?.[0] ?? {}) as unknown as RawRow;
       const santriCount = (row.santri_count ?? 0) as number;
       const teacherCount = (row.teacher_count ?? 0) as number;
@@ -473,7 +476,11 @@ export function useSiteStats() {
         teachingYears: new Date().getFullYear() - foundedYear,
       };
     },
-    staleTime: 5 * 60_000,
+    // Every landing-page mount refetches: one aggregate RPC is cheap, and a
+    // realtime number is what the owner asked for. Admin mutations also
+    // invalidate ["content"] so in-session changes never look delayed.
+    staleTime: 30_000,
+    refetchOnMount: "always",
   });
 }
 

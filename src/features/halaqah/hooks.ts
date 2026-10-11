@@ -82,6 +82,9 @@ function useInvalidateHalaqah() {
     // Santri list filters can join on halaqah_members (see the Santri module);
     // membership assignments change those rows, so refresh them too.
     client.invalidateQueries({ queryKey: ["students"] });
+    // Halaqah is_active feeds the public site statistics (content-api
+    // useSiteStats); invalidate so Beranda never serves a stale count.
+    client.invalidateQueries({ queryKey: ["content"] });
   };
 }
 

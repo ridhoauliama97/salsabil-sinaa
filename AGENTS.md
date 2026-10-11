@@ -36,7 +36,10 @@ Pengumuman, Konten, Pengguna, Pengaturan, Log) remain `Segera` placeholders.
   staff-gated tables): santri aktif, ustadz/ustadzah, halaqah, plus `teachingYears` computed
   as now − `founded_year` (min year of `about_content.history`, seeded 2009). The fallback
   constants (`FALLBACK_STATS` in content-api) kick in only while loading or without
-  credentials.
+  credentials. Freshness: admin mutations (Santri/Ustadz/Halaqah create-update-delete)
+  invalidate the `["content"]` namespace, and the stats query uses `staleTime: 30s` +
+  `refetchOnMount: "always"`, so every landing-page entry shows current aggregates; the
+  other three counts only move when those rows actually change (`is_active`/status).
 
 - **Database:** 33 tables across `supabase/migrations/0001–0010`, all 33 with RLS enabled, plus
   `0011_storage.sql` (buckets + policies), `0012_seed.sql` (seed data) and `0013_teacher_storage.sql`

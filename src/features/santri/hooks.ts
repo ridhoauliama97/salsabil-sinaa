@@ -67,7 +67,13 @@ export function useStudentGuardians(studentId: string | null) {
 
 function useInvalidateStudents() {
   const client = useQueryClient();
-  return () => client.invalidateQueries({ queryKey: studentKeys.all });
+  return () => {
+    client.invalidateQueries({ queryKey: studentKeys.all });
+    // Santri count feeds the public Beranda statistics (content-api
+    // useSiteStats); mark them stale so the landing page never shows an old
+    // number within the same session.
+    client.invalidateQueries({ queryKey: ["content"] });
+  };
 }
 
 export function useCreateStudent() {

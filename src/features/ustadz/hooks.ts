@@ -44,7 +44,12 @@ export function useTeacher(teacherId: string | null) {
 
 function useInvalidateTeachers() {
   const client = useQueryClient();
-  return () => client.invalidateQueries({ queryKey: teacherKeys.all });
+  return () => {
+    client.invalidateQueries({ queryKey: teacherKeys.all });
+    // Teacher is_active feeds the public site statistics (see content-api
+    // useSiteStats); drop the cached aggregates on any staff change.
+    client.invalidateQueries({ queryKey: ["content"] });
+  };
 }
 
 export function useCreateTeacher() {
