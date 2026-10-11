@@ -116,6 +116,14 @@ are "latest reached by date", not graded.
   Keuangan (SPP) + PPDB · #7 Step 7 Pengumuman/Konten/Pengguna/Pengaturan/Log · #8 Step 8
   performance & accessibility pass · #9 swap the real school logo.
 
+- **Deployment decision (owner, 2026-10-11): deploy target is Vercel — no Docker locally for
+  now.** Docker-dependent flows (`db:start`, `db:reset` and its admin re-bootstrap, and the
+  local pgTAP suite in issue #1) are deferred, not dropped. `npm run verify` (lint → typecheck
+  → test → build) stays the only gate that runs everywhere, including CI. Migration & seed
+  changes for the cloud project will go through `npm run db:push` (CLI-linked, no Docker
+  needed); Vercel builds must receive `VITE_SUPABASE_URL` + publishable key as build-time env
+  vars (see the Env entry in §0.2).
+
 ## 0.1 COMMANDS
 
 | Task                                 | Command                                                                     |
