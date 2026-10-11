@@ -89,6 +89,13 @@
     @apply border-border;
   }
 
+  /* The pre-delivery checklist from ui-ux-pro-max: every activation target
+     points, matching desktop expectations; the vendored shadcn button keeps
+     its own transition-based feel. */
+  button {
+    cursor: pointer;
+  }
+
   html {
     -webkit-text-size-adjust: 100%;
   }

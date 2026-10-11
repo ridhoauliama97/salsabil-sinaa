@@ -40,6 +40,8 @@ export interface NewsItem {
   publishedAt: string;
   author: string;
   category: "pengumuman" | "kegiatan" | "prestasi" | "info";
+  /** Optional DB cover image; a placeholder renders when absent. */
+  cover?: string | null;
 }
 
 export interface ActivityItem {
@@ -54,6 +56,7 @@ export interface ActivityItem {
   location: string;
   /** Optional target audience, e.g. "Kelas RA". */
   audience: string;
+  cover?: string | null;
 }
 
 export interface GalleryItem {
@@ -62,7 +65,7 @@ export interface GalleryItem {
   caption: string;
   category: "kegiatan" | "fasilitas" | "program" | "prestasi";
   /** Optional real image path; a themed placeholder renders when absent. */
-  image?: string;
+  image?: string | null;
   /** Drives the placeholder hue, indexed into a token-safe palette. */
   tone: number;
 }

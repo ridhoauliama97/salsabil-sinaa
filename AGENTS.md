@@ -7,12 +7,31 @@ School tagline: "Mendidik Generasi Muda Islam yang Bertaqwa, Berilmu dan Beramal
 
 ## 0. REPO STATE & ACTIVE GATE (read first)
 
-**Status: Step 1 done · Step 3 (auth) done · Step 4 done (Dashboard, Data Santri, Data Ustadz,
-Unit & Kelas, Halaqah) · Step 5 done (Hafalan, Absensi, Jadwal, **plus Materi MDA/TPA** — the
-owner-confirmed delivery-order gap in SPEC §9, now built: seed `0015_materi_seed.sql`, pgTAP
-plan 43; each module has api/schema/hooks + dialogs + page + Vitest, and `0014_step5_seed.sql`
-seeds schedules, attendance, setoran, and targets).** Step 2 pages and the Step 6–7 admin modules
-(Keuangan, PPDB, Pengumuman, Konten, Pengguna, Pengaturan, Log) are `Segera` placeholders.
+**Status: Step 1 done · Step 2 done (public pages read the Supabase content tables) · Step 3
+(auth) done · Step 4 done (Dashboard, Data Santri, Data Ustadz, Unit & Kelas, Halaqah) · Step 5
+done (Hafalan, Absensi, Jadwal, **plus Materi MDA/TPA** — the owner-confirmed delivery-order gap
+in SPEC §9, now built: seed `0015_materi_seed.sql`, pgTAP plan 55 after the website seed; each
+module has api/schema/hooks + dialogs + page + Vitest, and `0014_step5_seed.sql` seeds schedules,
+attendance, setoran, and targets).** Only the Step 6–7 admin modules (Keuangan, PPDB admin,
+Pengumuman, Konten, Pengguna, Pengaturan, Log) remain `Segera` placeholders.
+
+- **Step 2 — public pages read the DB (2026-10-11):** all nine tabs are real pages — Beranda
+  (hero, count-up statistics, unit cards, featured activities, latest news, testimonials, CTA
+  banner), Tentang (+ teacher roster from the public `teachers` table), Visi & Misi, Program
+  (+ `/program/:slug`), Kegiatan (category filter + `/kegiatan/:slug`), Berita
+  (+ `/berita/:slug`), Galeri (CSS-columns masonry + Dialog lightbox), PPDB (info panels plus
+  an online form writing to `admissions` with an inline registration-number receipt), and
+  Kontak (`school_settings` info + embed map + form → `contact_messages`). The planned seam
+  held: `src/lib/content-api` swapped its `queryFn` bodies to Supabase (`staleTime: 5 min`),
+  falls back to the owner-vetted `src/content/*` when `supabaseReady === false`, and no page
+  imports `@/content/*` directly. Pages share `PublicPageHero` + `SectionTitle`, all use `Seo`
+  per-route, and loading paths render skeletons in the same card shapes as data. Detail routes
+  live one segment under the list route and show a friendly "not published" card on unknown
+  slugs. Polish pass (ui-ux-pro-max checklist): `button { cursor: pointer }` base rule,
+  images carry width/height + `loading="lazy"` inside fixed-aspect wrappers (no layout
+  shift), icons are lucide SVG with `aria-hidden` when decorative, icon-only actions carry
+  `aria-label`, and form errors stay inline via `FormField` + `fieldA11y`. Beranda statistics
+  remain curated constants (see the STAT note) until Pengaturan exposes editable counts.
 
 - **Database:** 33 tables across `supabase/migrations/0001–0010`, all 33 with RLS enabled, plus
   `0011_storage.sql` (buckets + policies), `0012_seed.sql` (seed data) and `0013_teacher_storage.sql`

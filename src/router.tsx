@@ -39,9 +39,8 @@ const PENDING_ADMIN_MODULES: AdminNavItem[] = FLAT_ADMIN_NAV.filter(
  * Route table (SPEC §3, §7). Every page is code-split so the initial download
  * stays small.
  *
- * Public pages other than Beranda are still placeholders — their content is
- * authored in the admin modules (`/admin/konten/*`) and filled in as each is
- * built.
+ * All nine public pages read the Supabase content tables (migration 0016);
+ * detail routes live one segment below their list routes.
  */
 export const router = createBrowserRouter([
   {
@@ -53,39 +52,48 @@ export const router = createBrowserRouter([
       },
       {
         path: "tentang",
-        element: (
-          <Segera title="Tentang" description="Profil, sejarah, dan daftar ustadz/ustadzah." />
-        ),
+        lazy: async () => ({ Component: (await import("@/pages/tentang")).default }),
       },
       {
         path: "visi-misi",
-        element: (
-          <Segera title="Visi & Misi" description="Visi, misi, tujuan, dan nilai sekolah." />
-        ),
+        lazy: async () => ({ Component: (await import("@/pages/visi-misi")).default }),
       },
       {
         path: "program",
-        element: <Segera title="Program" description="RA, TPA, MDA, dan program tahfiz." />,
+        lazy: async () => ({ Component: (await import("@/pages/program")).default }),
+      },
+      {
+        // Program detail lives one level below the list route.
+        path: "program/:slug",
+        lazy: async () => ({ Component: (await import("@/pages/program-detail")).default }),
       },
       {
         path: "kegiatan",
-        element: <Segera title="Kegiatan" description="Kegiatan harian, mingguan, dan lombanya." />,
+        lazy: async () => ({ Component: (await import("@/pages/kegiatan")).default }),
+      },
+      {
+        path: "kegiatan/:slug",
+        lazy: async () => ({ Component: (await import("@/pages/kegiatan-detail")).default }),
       },
       {
         path: "berita",
-        element: <Segera title="Berita" description="Kabar terbaru dari sekolah." />,
+        lazy: async () => ({ Component: (await import("@/pages/berita")).default }),
+      },
+      {
+        path: "berita/:slug",
+        lazy: async () => ({ Component: (await import("@/pages/berita-detail")).default }),
       },
       {
         path: "galeri",
-        element: <Segera title="Galeri" description="Dokumentasi kegiatan sekolah." />,
+        lazy: async () => ({ Component: (await import("@/pages/galeri")).default }),
       },
       {
         path: "ppdb",
-        element: <Segera title="PPDB" description="Informasi dan pendaftaran online." />,
+        lazy: async () => ({ Component: (await import("@/pages/ppdb")).default }),
       },
       {
         path: "kontak",
-        element: <Segera title="Kontak" description="Alamat, telepon, dan formulir kontak." />,
+        lazy: async () => ({ Component: (await import("@/pages/kontak")).default }),
       },
     ],
   },

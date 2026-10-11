@@ -1,7 +1,19 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { renderHook, waitFor } from "@testing-library/react";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { ReactNode } from "react";
-import { describe, expect, it } from "vitest";
+
+// Unit tests cover the offline fallback only: mocking supabase forces the
+// content-api seam onto the `src/content/*` seed data. Networked DB reads are
+// the cloud check's job (AGENTS.md §0.1 db:cloud:check).
+vi.mock("@/lib/supabase", () => ({
+  supabaseReady: false,
+  supabase: {
+    from: () => {
+      throw new Error("unit tests must not touch Supabase");
+    },
+  },
+}));
 
 import {
   contentKeys,
@@ -21,6 +33,11 @@ function wrapper({ children }: { children: ReactNode }) {
 }
 
 describe("content api", () => {
+  // Hoisted mock is global; reset between cases so spies never accumulate.
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
+
   it("exposes all programs", async () => {
     const { result } = renderHook(() => usePrograms(), { wrapper });
     await waitFor(() => expect(result.current.isSuccess).toBe(true));
