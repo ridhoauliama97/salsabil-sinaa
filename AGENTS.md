@@ -7,10 +7,12 @@ School tagline: "Mendidik Generasi Muda Islam yang Bertaqwa, Berilmu dan Beramal
 
 ## 0. REPO STATE & ACTIVE GATE (read first)
 
-**Status: Step 1 done · Step 3 (auth) done · Step 4 done (all five modules: Dashboard, Data Santri,
-Data Ustadz, Unit & Kelas, Halaqah — Data Santri is the template the others copied) · database
-schema + seed (§6) done and verified against a real local Supabase stack AND the cloud project.**
-Step 2 pages and the Step 5–7 admin modules are `Segera` placeholders.
+**Status: Step 1 done · Step 3 (auth) done · Step 4 done (Dashboard, Data Santri, Data Ustadz,
+Unit & Kelas, Halaqah) · Step 5 done (Hafalan, Absensi, Jadwal, **plus Materi MDA/TPA** — the
+owner-confirmed delivery-order gap in SPEC §9, now built: seed `0015_materi_seed.sql`, pgTAP
+plan 43; each module has api/schema/hooks + dialogs + page + Vitest, and `0014_step5_seed.sql`
+seeds schedules, attendance, setoran, and targets).** Step 2 pages and the Step 6–7 admin modules
+(Keuangan, PPDB, Pengumuman, Konten, Pengguna, Pengaturan, Log) are `Segera` placeholders.
 
 - **Database:** 33 tables across `supabase/migrations/0001–0010`, all 33 with RLS enabled, plus
   `0011_storage.sql` (buckets + policies), `0012_seed.sql` (seed data) and `0013_teacher_storage.sql`
@@ -20,7 +22,12 @@ Step 2 pages and the Step 5–7 admin modules are `Segera` placeholders.
 - **Seed data:** `0012_seed.sql` provides 3 units, 2 academic years, 8 ustadz/ustadzah, 6 kelas, 21
   Santri (17 aktif / 3 lulus / 1 nonaktif), 21 wali with explicit one-to-one links, 3 halaqah and
   their members. It ends with a `do $$ … raise exception` self-check so a bad join key fails the
-  migration instead of silently seeding nothing.
+  migration instead of silently seeding nothing. `0014_step5_seed.sql` adds 33 weekly schedules,
+  5 days of attendance (85 santri + 40 ustadz rows), 51 setoran and 8 targets, idempotent via
+  `on conflict do nothing` / `not exists` guards, and ends with the same self-check pattern.
+  `0015_materi_seed.sql` seeds `lesson_progress`: 2 records per active Santri (RA/TPA through
+  Iqra levels, MDA through diniyah lessons), guarded by a `not exists` on
+  (student_id, lesson_date, lesson_title) with the same self-check pattern.
 - **Auth:** Supabase Auth + `user_roles` lookup + `RoleGuard` on `/admin`. Login verified end to end.
 - **Step 4 — Data Santri (SPEC §5.2) at `/admin/santri`:** `src/features/santri/{api,schema,hooks}.ts`
   plus `student-form.tsx`, `create-student-dialog.tsx`, `student-detail.tsx`. Server-side filtering,
@@ -53,17 +60,61 @@ hooks}.ts` plus `class-form.tsx`, `create-class-dialog.tsx`, `class-detail.tsx`.
   filters on the `halaqah_members!inner` join. Name uniqueness is global (unique constraint); Live
   probe confirmed list/members/candidates/options queries against the cloud project.
 
-- **Step 2 groundwork:** `src/content/*`, `src/lib/content-api`, `src/components/shared/seo`,
-  `src/hooks/use-count-up`, and per-tab admin content modules under `/admin/konten/*`.
+- **Step 5 — Hafalan (SPEC §5.6) at `/admin/hafalan`:** `src/features/hafalan/{api,schema,hooks,
+juz}.ts` plus `create-setoran-dialog.tsx`, `setoran-form.tsx`, `target-dialog.tsx`,
+`student-progress.tsx`. The page is three tabs: Setoran (server-side paginated records with
+halaqah/type/quality/date-range filters + CSV export), Progres Santri (ring, 114-surah checklist
+grouped by the static `JUZ_START_SURAH` table in `juz.ts`, target via `target-dialog`, timeline),
+and Rekap per halaqah per month (client-side aggregation over one bounded fetch). Setoran create
+keeps surah/type/quality/juz on "Simpan & Tambah Lagi" for fast repeated entry (SPEC §8).
+- **Step 5 — Absensi (SPEC §5.9) at `/admin/absensi`:** `src/features/absensi/{api,schema,hooks}.ts`
+plus `attendance-sheet.tsx`. The sheet picks a day + kind + context (class via unit, halaqah, or
+the whole roster), pre-fills statuses from existing rows, and saves the whole sheet with **one
+upsert** keyed on `(attendance_date, student_id)` / `(attendance_date, teacher_id)`. The saved
+rows are stamped with `class_id`/`halaqah_id` so context-filtered recaps can find them; the
+per-month recap aggregates client-side (subject × hadir/izin/sakit/alpha + % hadir) and exports
+CSV. Changing the recap's kind to ustadz resets the class/halaqah filters (ustadz rows carry
+neither).
+- **Step 5 — Jadwal (SPEC §5.8) at `/admin/jadwal`:** `src/features/jadwal/{api,schema,hooks}.ts`
+plus `schedule-form.tsx`. Weekly 7-column grid (day 0 = Sunday, matching `getDay()`), ordered
+`day_of_week, start_time`; NOT paginated because a timetable is bounded and the grid needs the
+whole filtered set. Conflict detection stays in the DB trigger (0006) — the form surfaces its
+error message as a toast. The form requires at least one of unit/class/halaqah/teacher.
+- **Step 5 — Materi MDA/TPA (SPEC §5.7) at `/admin/materi`:** `src/features/materi/{api,schema,
+hooks}.ts` plus `create-lesson-dialog.tsx`, `lesson-form.tsx`, `lesson-detail.tsx`. Non-graded
+lesson tracking on `lesson_progress` (no scores). `lesson_progress` has **no class/halaqah
+column of its own**, so the list filters by class through the first-level `students.class_id`
+embed (`in("students.class_id", ids)`, no `!inner` needed — it's a to-one relation); an empty
+unit maps to a sentinel uuid so the query returns zero rows instead of dropping the filter.
+Unit resolution to class ids happens in the page (same pattern as the Santri module). Create
+dialog keeps judul/level/tanggal/guru/status on "Simpan & Tambah Lagi". The detail dialog
+(`lesson-detail`) shows the Santri's latest Iqra/Jilid position plus a lesson timeline; levels
+are "latest reached by date", not graded.
+- **Form convention (Step 5):** numeric inputs are edited as **strings and refined**
+  (`z.string().refine(/^\d+$/)…`, like halaqah's `capacity`) and converted once in `to*Input`.
+  `z.coerce.number()` breaks `zodResolver` type inference under RHF + zod v4, and
+  `{ invalid_type_error }` is not valid on `z.coerce.number()` there. When a field's validation
+  depends on another field's async data (surah → `ayah_count`), guard the schema behind a
+  `useRef` that a stable resolver wrapper reads at validation time — `useForm` captures its
+  resolver once.
 
 - A discarded prototype exists at `../salsabil-sinaa.zip` (extracts to `salsabil-sinaa/`, Steps 1–3).
   **Owner decision: fresh Vite scaffold from scratch — do NOT copy its code.** Reference only:
   - its `public/logo.jpg` (150x150 JPEG) may be the school logo — confirm with the user before adopting.
   - its `supabase/schema.sql` seeded the RLS role model, now superseded by `supabase/migrations/`.
 - Decisions already made (do not re-litigate): scaffold fresh; include **ESLint + Prettier + Vitest**.
-- **Next up:** Step 5 (Hafalan, Absensi, Jadwal) — the remaining admin modules — and the public
-  pages (Step 2), which should read their content from the database rather than from
-  `src/content/*`.
+- **Next up:** Step 6 (Keuangan (SPP) + PPDB) — the remaining transactional modules — then
+  Step 7 content/system modules, and the public pages (Step 2), which should read their
+  content from the database rather than from `src/content/*`. The Step 5 modules' e2e browser
+  passes and the `0014`/`0015` seed migrations' pgTAP runs are still pending the local stack
+  (`npm run db:start` + `npm run db:test`; Docker daemon was down at build time).
+
+- **Open issues on GitHub** (`ridhoauliama97/salsabil-sinaa`):
+  #1 pgTAP for seeds 0014/0015 · #2 live-probe Step 5 queries on the cloud project · #3 e2e
+  browser pass for Step 5 modules · #4 bug — Hafalan halaqah filter lists only halaqahs
+  present in current data · #5 Step 2 public pages (read content from DB) · #6 Step 6
+  Keuangan (SPP) + PPDB · #7 Step 7 Pengumuman/Konten/Pengguna/Pengaturan/Log · #8 Step 8
+  performance & accessibility pass · #9 swap the real school logo.
 
 ## 0.1 COMMANDS
 
@@ -177,6 +228,12 @@ For day-to-day work prefer the local stack: `npm run db:start` plus the admin bo
 
 ## 0.2 TOOLCHAIN GOTCHAS (verified while scaffolding)
 
+- **`z.coerce.number()` breaks `zodResolver` inference (zod v4 + RHF v7).** A coerced field infers
+  input `unknown` while `useForm<T>` expects the output shape, so the resolver type errors — and
+  `z.coerce.number({ invalid_type_error })` is not valid API in zod v4 at all. Edit numerics as
+  strings with a `/^\d+$/` refine and convert once in `to*Input` (the halaqah `capacity` pattern
+  every form now follows). Also note RHF captures the resolver once: a schema that depends on
+  async data (surah → `ayah_count`) must live behind a `useRef` read by a stable resolver wrapper.
 - **Node on this machine is v25.9.0, which Vite/Vitest/jsdom do not declare support for** (they want
   `^22.22.2 || ^24.15.0 || >=26.0.0`). `npm install` prints `EBADENGINE` warnings. Everything currently
   passes, but if you hit odd runtime errors in tooling, switch Node via a version manager first.
@@ -234,9 +291,17 @@ For day-to-day work prefer the local stack: `npm run db:start` plus the admin bo
   a _to-many_ embed needs `!inner` to actually restrict the parent rows: `halaqah_members!inner ( halaqah_id )`
   plus `.eq("halaqah_members.halaqah_id", …)` returns the 7 matching Santri. `listStudents` appends that
   embed only when the halaqah filter is active.
+- **Vite honours `NODE_ENV` from `.env` — `NODE_ENV=development` breaks production builds.** With it
+  set, `npm run build` ran in development mode: the vendor chunk grew 303 → 497 kB (gzip 96 → 153 kB),
+  far past SPEC §7's performance targets. `.env` therefore deliberately omits `NODE_ENV`; keep it
+  only in `.env.example` (with a warning) or per-environment files like `.env.development`.
 - **There is no port-5173 guarantee on this machine.** Something else (a Laravel Sail app) already holds
   5173, so `with_server.py` reports "ready" against a foreign server and every selector fails against
-  the wrong app. Pass an explicit free port: `npm run dev -- --port 5199`.
+  the wrong app. Pass an explicit free port: `npm run dev -- --port 5199`. As of the LAN-hosting
+  change, the dev server binds all interfaces (`server.host = true`) and takes `PORT` from `.env`
+  (`loadEnv` in `vite.config.ts` — import it from `vite`, **not** `vitest/config` which lacks the
+  export); with 5173 occupied it silently moves up to 5174, and `.env` lists both ports' origins
+  in `CORS_ORIGINS`.
 - **PostgREST wraps every embedded relation in an array, nested included**: `classes` comes back as
   `[…]` and `classes.units` as `[…]` too. Normalise with the `one()` helper in
   `src/features/santri/api.ts` rather than casting. Until `Database` types are wired into

@@ -23,6 +23,10 @@ const IMPLEMENTED_ADMIN_MODULES = new Set([
   "/admin/ustadz",
   "/admin/unit-kelas",
   "/admin/halaqah",
+  "/admin/hafalan",
+  "/admin/absensi",
+  "/admin/jadwal",
+  "/admin/materi",
 ]);
 
 const PENDING_ADMIN_MODULES: AdminNavItem[] = FLAT_ADMIN_NAV.filter(
@@ -127,6 +131,27 @@ export const router = createBrowserRouter([
             // SPEC §5.5: halaqah groups with musyrif and member assignment.
             path: "halaqah",
             lazy: async () => ({ Component: (await import("@/pages/admin/halaqah")).default }),
+          },
+          {
+            // SPEC §5.6: setoran entry, per-santri progress, halaqah recap.
+            path: "hafalan",
+            lazy: async () => ({ Component: (await import("@/pages/admin/hafalan")).default }),
+          },
+          {
+            // SPEC §5.9: daily attendance sheet and monthly recap.
+            path: "absensi",
+            lazy: async () => ({ Component: (await import("@/pages/admin/absensi")).default }),
+          },
+          {
+            // SPEC §5.8: weekly timetable grid with conflict detection.
+            path: "jadwal",
+            lazy: async () => ({ Component: (await import("@/pages/admin/jadwal")).default }),
+          },
+          {
+            // SPEC §5.7: non-graded MDA/TPA lesson tracking (delivery-order gap
+            // in §9 — see the AGENTS.md note).
+            path: "materi",
+            lazy: async () => ({ Component: (await import("@/pages/admin/materi")).default }),
           },
           {
             path: "konten",

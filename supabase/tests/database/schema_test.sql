@@ -6,7 +6,7 @@
 
 begin;
 
-select plan(37);
+select plan(43);
 
 -- ---------------------------------------------------------------------------
 -- Regression: duplicate `students_gender_check` constraint aborted migration
@@ -287,6 +287,45 @@ select set_eq(
 select set_eq(
   $$ select count(*)::int from public.students where nis <> 'NIS-KEU' and full_name ~ '^[[:alpha:]]' $$,
   $$ values (21::int) $$, 'semua nama Santri berisi huruf latin (bukan data rusak)'
+);
+
+-- ---------------------------------------------------------------------------
+-- Seed data (migration 0014) — Step 5 modules
+--
+-- The Hafalan, Absensi and Jadwal modules read these tables; an empty seed
+-- would ship an empty dashboard. The counts pin that the join-driven inserts
+-- actually wrote rows.
+-- ---------------------------------------------------------------------------
+-- The conflict-detection fixture above inserts four schedules ('Baseline',
+-- 'Tepat Waktu', 'Hari Lain', 'Ruang Lain'); exclude them like the other
+-- seed assertions exclude fixture rows.
+select set_eq(
+  $$ select count(*)::int from public.schedules
+     where title not in ('Baseline', 'Tepat Waktu', 'Hari Lain', 'Ruang Lain') $$,
+  $$ values (33::int) $$, 'seed memuat 33 jadwal mingguan'
+);
+select set_eq(
+  $$ select count(*)::int from public.attendances where kind = 'santri' $$,
+  $$ values (85::int) $$, 'seed memuat absensi 17 Santri aktif × 5 hari'
+);
+select set_eq(
+  $$ select count(*)::int from public.attendances where kind = 'ustadz' $$,
+  $$ values (40::int) $$, 'seed memuat absensi 8 ustadz × 5 hari'
+);
+select set_eq(
+  $$ select count(*)::int from public.memorization_records $$,
+  $$ values (51::int) $$, 'seed memuat setoran hafalan 17 anggota × 3 surah per unit'
+);
+select set_eq(
+  $$ select count(*)::int from public.memorization_targets $$,
+  $$ values (8::int) $$, 'seed memuat 3 target halaqah + 5 target santri'
+);
+-- Migration 0015 (Materi MDA/TPA): 2 records per active Santri. NIS-KEU was
+-- inserted by the fixture block above, after the seed ran, so exclude it.
+select set_eq(
+  $$ select count(*)::int from public.lesson_progress lp
+     join public.students st on st.id = lp.student_id where st.nis <> 'NIS-KEU' $$,
+  $$ values (34::int) $$, 'seed memuat 2 catatan pelajaran per Santri aktif'
 );
 
 select * from finish();
