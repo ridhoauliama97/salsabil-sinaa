@@ -216,9 +216,12 @@ export function ScheduleForm({ open, onOpenChange, schedule, onSaved }: Schedule
             <FormField label="Unit" htmlFor="schedule-unit_id" error={errors.unit_id?.message}>
               <Select
                 value={form.watch("unit_id") || NONE}
-                onValueChange={(value) =>
-                  form.setValue("unit_id", value === NONE ? "" : value, { shouldDirty: true })
-                }
+                onValueChange={(value) => {
+                  form.setValue("unit_id", value === NONE ? "" : value, { shouldDirty: true });
+                  // The class list is scoped to the chosen unit; a stale class
+                  // from the previous unit must not survive the switch.
+                  form.setValue("class_id", "", { shouldDirty: true });
+                }}
                 disabled={busy}
               >
                 <SelectTrigger id="schedule-unit_id">

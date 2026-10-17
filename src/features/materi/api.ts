@@ -174,7 +174,7 @@ export async function listLessons(filters: LessonListFilters): Promise<LessonLis
 
 export interface LessonFormOptions {
   units: { id: string; code: string; name: string }[];
-  classes: { id: string; name: string; unitId: string }[];
+  classes: { id: string; name: string; unitId: string; unitLabel: string }[];
   students: {
     id: string;
     nis: string;
@@ -202,17 +202,25 @@ export async function fetchLessonFormOptions(): Promise<LessonFormOptions> {
     if (result.error) throw result.error;
   }
 
+  const unitCodeById = new Map(
+    (units.data ?? []).map((row) => [row.id as string, row.code as string]),
+  );
+
   return {
     units: (units.data ?? []).map((row) => ({
       id: row.id as string,
       code: row.code as string,
       name: row.name as string,
     })),
-    classes: (classes.data ?? []).map((row) => ({
-      id: row.id as string,
-      name: row.name as string,
-      unitId: row.unit_id as string,
-    })),
+    classes: (classes.data ?? []).map((row) => {
+      const unitCode = unitCodeById.get(row.unit_id as string) ?? "";
+      return {
+        id: row.id as string,
+        name: row.name as string,
+        unitId: row.unit_id as string,
+        unitLabel: unitCode ? `${unitCode} : ${row.name}` : (row.name as string),
+      };
+    }),
     students: (students.data ?? []).map((row) => {
       const kelas = one<{ name: string; units: { code: string } }>(row.classes as never);
       return {

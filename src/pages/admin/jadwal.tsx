@@ -55,10 +55,12 @@ export default function Jadwal() {
 
   const classesForUnit = useMemo(() => {
     const list = options?.classes ?? [];
-    if (unitId === ALL) return list;
-    const unit = (options?.units ?? []).find((item) => item.id === unitId);
-    if (!unit) return [];
-    return list.filter((kelas) => kelas.unitId === unit.id);
+    const filtered =
+      unitId === ALL
+        ? list
+        : list.filter((kelas) => kelas.unitId === unitId);
+    // unitLabel starts with the unit code, so this sorts by unit then class.
+    return [...filtered].sort((a, b) => a.unitLabel.localeCompare(b.unitLabel));
   }, [options, unitId]);
 
   return (
@@ -124,7 +126,7 @@ export default function Jadwal() {
               <SelectItem value={ALL}>Semua kelas</SelectItem>
               {classesForUnit.map((kelas) => (
                 <SelectItem key={kelas.id} value={kelas.id}>
-                  {kelas.name}
+                  {kelas.unitLabel}
                 </SelectItem>
               ))}
             </SelectContent>

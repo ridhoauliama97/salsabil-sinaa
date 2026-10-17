@@ -51,10 +51,15 @@ export default function Materi() {
 
   const classes = useMemo(() => {
     const list = options?.classes ?? [];
-    if (unitCode === ALL) return list;
-    const unit = (options?.units ?? []).find((item) => item.code === unitCode);
-    if (!unit) return [];
-    return list.filter((kelas) => kelas.unitId === unit.id);
+    const filtered =
+      unitCode === ALL
+        ? list
+        : list.filter((kelas) => {
+            const unit = (options?.units ?? []).find((item) => item.code === unitCode);
+            return unit ? kelas.unitId === unit.id : false;
+          });
+    // unitLabel starts with the unit code, so this sorts by unit then class.
+    return [...filtered].sort((a, b) => a.unitLabel.localeCompare(b.unitLabel));
   }, [options, unitCode]);
 
   // Lessons have no class column of their own — the list filters through the
@@ -319,7 +324,7 @@ export default function Materi() {
               <SelectItem value={ALL}>Semua kelas</SelectItem>
               {classes.map((kelas) => (
                 <SelectItem key={kelas.id} value={kelas.id}>
-                  {kelas.name}
+                  {kelas.unitLabel}
                 </SelectItem>
               ))}
             </SelectContent>

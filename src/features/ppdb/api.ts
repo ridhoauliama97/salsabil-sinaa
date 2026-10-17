@@ -169,7 +169,14 @@ export async function updateAdmissionStatus(id: string, status: AdmissionStatus)
 /** Units, classes and academic years needed by the conversion form. */
 export interface AdmissionFormOptions {
   units: UnitRef[];
-  classes: { id: string; name: string; unitId: string; academicYearId: string | null }[];
+  classes: {
+    id: string;
+    name: string;
+    unitCode: string;
+    /** "RA : Kelas A" — disambiguates same-named classes across units. */
+    unitLabel: string;
+    academicYearId: string | null;
+  }[];
   academicYears: { id: string; name: string; isActive: boolean }[];
 }
 
@@ -187,18 +194,26 @@ export async function fetchAdmissionFormOptions(): Promise<AdmissionFormOptions>
     if (result.error) throw result.error;
   }
 
+  const unitCodeById = new Map(
+    (units.data ?? []).map((row) => [row.id as string, row.code as string]),
+  );
+
   return {
     units: (units.data ?? []).map((row) => ({
       id: row.id as string,
       code: row.code as string,
       name: row.name as string,
     })),
-    classes: (classes.data ?? []).map((row) => ({
-      id: row.id as string,
-      name: row.name as string,
-      unitId: row.unit_id as string,
-      academicYearId: (row.academic_year_id ?? null) as string | null,
-    })),
+    classes: (classes.data ?? []).map((row) => {
+      const unitCode = unitCodeById.get(row.unit_id as string) ?? "";
+      return {
+        id: row.id as string,
+        name: row.name as string,
+        unitCode,
+        unitLabel: unitCode ? `${unitCode} : ${row.name}` : (row.name as string),
+        academicYearId: (row.academic_year_id ?? null) as string | null,
+      };
+    }),
     academicYears: (academicYears.data ?? []).map((row) => ({
       id: row.id as string,
       name: row.name as string,

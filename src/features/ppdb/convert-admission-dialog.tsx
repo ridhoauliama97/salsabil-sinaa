@@ -83,11 +83,18 @@ export function ConvertAdmissionDialog({
   }, [open, nisSuggestion, form]);
 
   const academicYearId = form.watch("academicYearId");
-  const classes = (options?.classes ?? []).filter(
-    (klass) =>
-      (!admission?.unit_id || klass.unitId === admission.unit_id) &&
-      (!academicYearId || !klass.academicYearId || klass.academicYearId === academicYearId),
-  );
+  // Sorted by unit code, then class name, so groups read naturally when the
+  // applicant has no unit (every unit's classes are offered then).
+  const classes = (options?.classes ?? [])
+    .filter(
+      (klass) =>
+        (!admission?.unit_id || klass.unitCode === admission.unit?.code) &&
+        (!academicYearId || !klass.academicYearId || klass.academicYearId === academicYearId),
+    )
+    .sort((a, b) => {
+      if (a.unitCode !== b.unitCode) return a.unitCode.localeCompare(b.unitCode);
+      return a.name.localeCompare(b.name);
+    });
 
   const onSubmit = async (values: ConversionFormValues) => {
     if (!admission) return;
@@ -235,7 +242,7 @@ export function ConvertAdmissionDialog({
               <SelectContent>
                 {classes.map((klass) => (
                   <SelectItem key={klass.id} value={klass.id}>
-                    {klass.name}
+                    {klass.unitLabel}
                   </SelectItem>
                 ))}
               </SelectContent>
