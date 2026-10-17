@@ -107,6 +107,7 @@ export interface SchoolInfo {
   phone: string | null;
   email: string | null;
   website: string | null;
+  logoUrl: string | null;
   whatsappUrl: string | null;
   mapEmbedUrl: string | null;
 }
@@ -244,7 +245,8 @@ export function useAbout() {
 
       const row = data as unknown as RawRow;
       const leadership =
-        one<{ name: string; role: string; message: string }>(row.leadership as never) ?? ABOUT.leadership;
+        one<{ name: string; role: string; message: string }>(row.leadership as never) ??
+        ABOUT.leadership;
       return {
         tagline: (row.tagline ?? "") as string,
         profile: (row.profile ?? []) as string[],
@@ -456,7 +458,10 @@ export function useSiteStats() {
     queryKey: contentKeys.stats,
     queryFn: async (): Promise<SiteStats> => {
       if (!supabaseReady) {
-        return { ...FALLBACK_STATS, teachingYears: new Date().getFullYear() - FALLBACK_STATS.foundedYear };
+        return {
+          ...FALLBACK_STATS,
+          teachingYears: new Date().getFullYear() - FALLBACK_STATS.foundedYear,
+        };
       }
       const { data, error } = await supabase.rpc("public_site_stats");
       if (error) throw error;
@@ -492,6 +497,7 @@ export function useAdmission() {
   return useQuery({
     queryKey: contentKeys.admission,
     queryFn: async (): Promise<AdmissionContentShape | null> => {
+      if (!supabaseReady) return null;
       const { data, error } = await supabase
         .from("admission_content")
         .select("academic_year, open_until, intro, requirements, documents, flow, faq")
@@ -517,10 +523,11 @@ export function useSchoolSettings() {
   return useQuery({
     queryKey: contentKeys.settings,
     queryFn: async (): Promise<SchoolInfo | null> => {
+      if (!supabaseReady) return null;
       const { data, error } = await supabase
         .from("school_settings")
         .select(
-          "name, short_name, tagline, address, phone, email, website, whatsapp_url, map_embed_url",
+          "name, short_name, tagline, address, phone, email, website, logo_url, whatsapp_url, map_embed_url",
         )
         .maybeSingle();
       if (error) throw error;
@@ -534,6 +541,7 @@ export function useSchoolSettings() {
         phone: (row.phone ?? null) as string | null,
         email: (row.email ?? null) as string | null,
         website: (row.website ?? null) as string | null,
+        logoUrl: (row.logo_url ?? null) as string | null,
         whatsappUrl: (row.whatsapp_url ?? null) as string | null,
         mapEmbedUrl: (row.map_embed_url ?? null) as string | null,
       };
@@ -609,4 +617,12 @@ export function useSubmitContactMessage() {
 }
 
 // Re-export GalleryItem so pages keep importing the gallery shape from here.
-export type { GalleryItem, NewsItem, ActivityItem, Program, Testimonial, AboutContent, VisionContent };
+export type {
+  GalleryItem,
+  NewsItem,
+  ActivityItem,
+  Program,
+  Testimonial,
+  AboutContent,
+  VisionContent,
+};

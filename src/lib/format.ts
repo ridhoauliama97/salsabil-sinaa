@@ -24,6 +24,19 @@ export function formatTanggal(input: string): string {
   }).format(date);
 }
 
+/** Indonesian date + time from an ISO string, e.g. "12 Okt 2026, 09.30". */
+export function formatWaktu(input: string): string {
+  const date = new Date(input);
+  if (Number.isNaN(date.getTime())) return input;
+  return new Intl.DateTimeFormat("id-ID", {
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
+  }).format(date);
+}
+
 /** Month label from a "YYYY-MM" month or an ISO date, e.g. "Oktober 2026". */
 export function formatBulan(input: string): string {
   const [year, month] = input.slice(0, 7).split("-").map(Number);

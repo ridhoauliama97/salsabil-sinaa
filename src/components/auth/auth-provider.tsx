@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import type { Session, User } from "@supabase/supabase-js";
+import { toast } from "sonner";
 
 import { AuthContext, type AuthContextValue } from "@/hooks/use-auth";
 import { supabase, supabaseReady } from "@/lib/supabase";
@@ -62,7 +63,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     };
   }, []);
 
-  // Fetch roles whenever the signed-in user changes.
+  // Fetch roles (and the activation flag) whenever the signed-in user changes.
   useEffect(() => {
     if (!userId) {
       setRoles([]);
@@ -72,15 +73,26 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     if (rolesUserId === userId) return; // Known already — a refresh is not a sign-in.
 
     let active = true;
-    void supabase
-      .from("user_roles")
-      .select("role")
-      .eq("user_id", userId)
-      .then(({ data }) => {
-        if (!active) return;
-        setRoles(((data ?? []) as { role: Role }[]).map((row) => row.role));
+    void Promise.all([
+      supabase.from("user_roles").select("role").eq("user_id", userId),
+      supabase.from("profiles").select("is_active").eq("id", userId),
+    ]).then(([rolesResult, profileResult]) => {
+      if (!active) return;
+
+      // Deactivation (Pengguna module) removes access client-side too: no
+      // roles are granted and the session is closed with an explanation.
+      const profiles = (profileResult.data ?? []) as { is_active: boolean }[];
+      if (profiles[0]?.is_active === false) {
+        toast.error("Akun Anda dinonaktifkan. Hubungi administrator sekolah.");
+        setRoles([]);
         setRolesUserId(userId);
-      });
+        void supabase.auth.signOut();
+        return;
+      }
+
+      setRoles(((rolesResult.data ?? []) as { role: Role }[]).map((row) => row.role));
+      setRolesUserId(userId);
+    });
 
     return () => {
       active = false;

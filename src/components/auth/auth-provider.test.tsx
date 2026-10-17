@@ -15,16 +15,22 @@ const tool = vi.hoisted(() => {
     userId: string;
     resolve: (value: { data: Array<{ role: string }> }) => void;
   }> = [];
+  const inactiveUsers = new Set<string>();
   const getSession = vi.fn();
+  const signOut = vi.fn().mockResolvedValue({ error: null });
 
   return {
     listeners,
     roleQueries,
+    inactiveUsers,
     getSession,
+    signOut,
     reset() {
       listeners.clear();
       roleQueries.length = 0;
+      inactiveUsers.clear();
       getSession.mockReset();
+      signOut.mockReset().mockResolvedValue({ error: null });
     },
     emit(event: string, session: unknown) {
       for (const listener of [...listeners]) listener(event, session);
@@ -43,6 +49,7 @@ vi.mock("@/lib/supabase", () => ({
   supabase: {
     auth: {
       getSession: tool.getSession,
+      signOut: tool.signOut,
       onAuthStateChange(listener: AuthListener) {
         tool.listeners.add(listener);
         return {
@@ -55,12 +62,19 @@ vi.mock("@/lib/supabase", () => ({
         select() {
           return {
             eq(column: string, userId: string) {
-              if (table !== "user_roles" || column !== "user_id") {
-                return Promise.reject(new Error(`unexpected query: ${table}.${column}`));
+              if (table === "user_roles" && column === "user_id") {
+                return new Promise<{ data: Array<{ role: string }> }>((resolve) => {
+                  tool.roleQueries.push({ userId, resolve });
+                });
               }
-              return new Promise<{ data: Array<{ role: string }> }>((resolve) => {
-                tool.roleQueries.push({ userId, resolve });
-              });
+              // Activation lookup: the provider asks for the signed-in user's
+              // own row before granting any role.
+              if (table === "profiles" && column === "id") {
+                return Promise.resolve({
+                  data: [{ is_active: !tool.inactiveUsers.has(userId) }],
+                });
+              }
+              return Promise.reject(new Error(`unexpected query: ${table}.${column}`));
             },
           };
         },
@@ -196,5 +210,26 @@ describe("AuthProvider", () => {
       tool.emit("SIGNED_OUT", null);
     });
     expect(screen.getByText("Siap|anon|-")).toBeInTheDocument();
+  });
+
+  it("grants no roles and signs out an account whose profile is deactivated", async () => {
+    tool.inactiveUsers.add("u3");
+    tool.getSession.mockResolvedValue({ data: { session: signedIn("u3") } });
+    render(
+      <AuthProvider>
+        <Probe />
+      </AuthProvider>,
+    );
+
+    await act(async () => {});
+    await act(async () => {
+      tool.resolveRoles("u3", ["admin"]);
+    });
+
+    // is_active=false removes every role client-side (the SQL helpers already
+    // refuse server-side) and closes the session instead of leaving a
+    // role-less shell signed in.
+    expect(screen.getByText("Siap|u3|-")).toBeInTheDocument();
+    expect(tool.signOut).toHaveBeenCalled();
   });
 });

@@ -279,6 +279,237 @@ const SHAPES = {
       .or("registration_number.ilike.%a%,full_name.ilike.%a%,guardian_name.ilike.%a%")
       .order("created_at", { ascending: false })
       .range(0, 9),
+
+  "pengumuman: list, default": () =>
+    supabase
+      .from("announcements")
+      .select(
+        "id, title, body, target_roles, target_units, is_published, published_at, created_at",
+        {
+          count: "exact",
+        },
+      )
+      .order("created_at", { ascending: false, nullsFirst: false })
+      .range(0, 9),
+
+  "pengumuman: list + search (own columns in or=)": () =>
+    supabase
+      .from("announcements")
+      .select("id", { count: "exact" })
+      .or("title.ilike.%a%,body.ilike.%a%")
+      .range(0, 9),
+
+  "pengumuman: unit options": () => supabase.from("units").select("id, code, name").order("code"),
+
+  "pengguna: list, default (user_roles embed)": () =>
+    supabase
+      .from("profiles")
+      .select("id, full_name, email, phone, is_active, created_at, user_roles ( role )", {
+        count: "exact",
+      })
+      .order("full_name")
+      .range(0, 9),
+
+  "pengguna: list + role filter (user_roles!inner)": () =>
+    supabase
+      .from("profiles")
+      .select("id, full_name, email, phone, is_active, created_at, user_roles!inner ( role )", {
+        count: "exact",
+      })
+      .order("full_name")
+      .range(0, 9)
+      .eq("user_roles.role", "admin"),
+
+  "pengguna: list + search (own columns in or=)": () =>
+    supabase
+      .from("profiles")
+      .select("id", { count: "exact" })
+      .or("full_name.ilike.%a%,email.ilike.%a%,phone.ilike.%a%")
+      .range(0, 9),
+
+  "log-aktivitas: list, default": () =>
+    supabase
+      .from("audit_logs")
+      .select("id, created_at, actor_id, actor_email, action, table_name, row_id", {
+        count: "exact",
+      })
+      .order("created_at", { ascending: false })
+      .range(0, 9),
+
+  "log-aktivitas: list + action/table/date filters": () =>
+    supabase
+      .from("audit_logs")
+      .select("id, created_at, actor_id, actor_email, action, table_name, row_id", {
+        count: "exact",
+      })
+      .eq("action", "update")
+      .eq("table_name", "students")
+      .gte("created_at", "2026-01-01T00:00:00")
+      .lte("created_at", "2026-01-31T23:59:59.999")
+      .order("created_at", { ascending: false })
+      .range(0, 9),
+
+  "log-aktivitas: detail (snapshot arrays)": () =>
+    supabase
+      .from("audit_logs")
+      .select(
+        "id, created_at, actor_id, actor_email, action, table_name, row_id, before_data, after_data",
+      )
+      .eq("id", 1)
+      .maybeSingle(),
+
+  "tahun-ajaran: list (classes count)": () =>
+    supabase
+      .from("academic_years")
+      .select("id, name, start_date, end_date, is_active, classes ( count )", { count: "exact" })
+      .order("start_date", { ascending: false })
+      .range(0, 9),
+
+  "pengaturan: school_settings identity columns": () =>
+    supabase
+      .from("school_settings")
+      .select(
+        "id, name, short_name, tagline, logo_url, bank_name, bank_account_number, bank_account_name",
+      )
+      .eq("id", 1)
+      .maybeSingle(),
+
+  "konten/kontak: school_settings contact columns": () =>
+    supabase
+      .from("school_settings")
+      .select("address, phone, email, website, whatsapp_url, map_embed_url")
+      .eq("id", 1)
+      .maybeSingle(),
+
+  "konten/berita: list, default": () =>
+    supabase
+      .from("news")
+      .select(
+        "id, slug, title, excerpt, body, category, cover_url, author, is_published, published_at, created_at",
+        { count: "exact" },
+      )
+      .order("created_at", { ascending: false, nullsFirst: false })
+      .range(0, 9),
+
+  "konten/berita: list + search + category + status": () =>
+    supabase
+      .from("news")
+      .select("id", { count: "exact" })
+      .or("title.ilike.%a%,excerpt.ilike.%a%,category.ilike.%a%")
+      .eq("category", "pengumuman")
+      .eq("is_published", true)
+      .range(0, 9),
+
+  "konten/kegiatan: list, default": () =>
+    supabase
+      .from("activities")
+      .select(
+        "id, slug, title, excerpt, body, category, schedule, location, audience, cover_url, is_published, published_at, created_at",
+        { count: "exact" },
+      )
+      .order("created_at", { ascending: false, nullsFirst: false })
+      .range(0, 9),
+
+  "konten/kegiatan: list + search + category": () =>
+    supabase
+      .from("activities")
+      .select("id", { count: "exact" })
+      .or("title.ilike.%a%,excerpt.ilike.%a%")
+      .eq("category", "tahfiz")
+      .range(0, 9),
+
+  "konten/galeri: list, default": () =>
+    supabase
+      .from("gallery")
+      .select(
+        "id, title, caption, category, image_url, tone, sort_order, is_published, created_at",
+        {
+          count: "exact",
+        },
+      )
+      .order("created_at", { ascending: false, nullsFirst: false })
+      .range(0, 9),
+
+  "konten/galeri: list + search + category": () =>
+    supabase
+      .from("gallery")
+      .select("id", { count: "exact" })
+      .or("title.ilike.%a%,caption.ilike.%a%")
+      .eq("category", "kegiatan")
+      .range(0, 9),
+
+  "konten/testimoni: list, default": () =>
+    supabase
+      .from("testimonials")
+      .select(
+        "id, highlight, name, relation, child_name, program, is_published, sort_order, created_at",
+        {
+          count: "exact",
+        },
+      )
+      .order("sort_order", { ascending: true, nullsFirst: false })
+      .range(0, 9),
+
+  "konten/testimoni: list + search": () =>
+    supabase
+      .from("testimonials")
+      .select("id", { count: "exact" })
+      .or("name.ilike.%a%,child_name.ilike.%a%,highlight.ilike.%a%")
+      .range(0, 9),
+
+  "konten/program: list, default": () =>
+    supabase
+      .from("programs")
+      .select(
+        "id, slug, code, name, summary, description, age_range, schedule, target_hafalan, method, tuition, tuition_note, highlights, features, sort_order, is_active, created_at",
+        { count: "exact" },
+      )
+      .order("sort_order", { ascending: true, nullsFirst: false })
+      .range(0, 9),
+
+  "konten/program: list + search + status": () =>
+    supabase
+      .from("programs")
+      .select("id", { count: "exact" })
+      .or("name.ilike.%a%,code.ilike.%a%,summary.ilike.%a%")
+      .eq("is_active", true)
+      .range(0, 9),
+
+  "konten/tentang: single row": () =>
+    supabase
+      .from("about_content")
+      .select("tagline, profile, history, leadership, facilities")
+      .eq("id", 1)
+      .maybeSingle(),
+
+  "konten/visi-misi: single row": () =>
+    supabase
+      .from("vision_content")
+      .select("vision, mission, objectives, values")
+      .eq("id", 1)
+      .maybeSingle(),
+
+  "konten/ppdb: single row": () =>
+    supabase
+      .from("admission_content")
+      .select("academic_year, open_until, intro, requirements, documents, flow, faq")
+      .eq("id", 1)
+      .maybeSingle(),
+
+  "konten/kontak: pesan masuk, default": () =>
+    supabase
+      .from("contact_messages")
+      .select("id, name, email, phone, subject, message, is_read, created_at", { count: "exact" })
+      .order("created_at", { ascending: false })
+      .range(0, 9),
+
+  "konten/kontak: pesan masuk + search + unread": () =>
+    supabase
+      .from("contact_messages")
+      .select("id", { count: "exact" })
+      .or("name.ilike.%a%,email.ilike.%a%,subject.ilike.%a%,message.ilike.%a%")
+      .eq("is_read", false)
+      .range(0, 9),
 };
 
 /* -------------------------------------------------------------------------- */

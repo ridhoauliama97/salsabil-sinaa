@@ -1,3 +1,4 @@
+import { useSchoolSettings } from "@/lib/content-api";
 import { cn } from "@/lib/utils";
 
 export const LOGO_SRC = "/logo.svg";
@@ -13,15 +14,16 @@ interface LogoProps {
 /**
  * School logo lockup.
  *
- * NOTE: the real school logo has not been supplied yet, so this renders a
- * temporary brand mark (`public/logo.svg`). Swap `LOGO_SRC` for the uploaded
- * asset (and the favicon) once it is available — no component changes needed.
+ * The real logo is uploaded in Pengaturan (`school_settings.logo_url`, public
+ * `branding` bucket). `public/logo.svg` stays as the fallback mark until the
+ * owner uploads theirs.
  */
 export function Logo({ size = 40, className, markOnly = false }: LogoProps) {
+  const { data } = useSchoolSettings();
   return (
     <span className={cn("inline-flex items-center gap-2", className)}>
       <img
-        src={LOGO_SRC}
+        src={data?.logoUrl || LOGO_SRC}
         alt=""
         width={size}
         height={size}

@@ -6,37 +6,31 @@ import { PublicLayout } from "@/layouts/public-layout";
 import { RoleGuard } from "@/components/auth/role-guard";
 import { ErrorPage } from "@/pages/error-page";
 import { NotFound } from "@/pages/not-found";
-import { Segera } from "@/pages/segera";
-import { ContentModule, ContentOverview } from "@/pages/admin/konten-modul";
-import {
-  ADMIN_CONTENT_MODULES,
-  ADMIN_CONTENT_NAV,
-  FLAT_ADMIN_NAV,
-  type AdminNavItem,
-} from "@/lib/nav";
+import { ADMIN_CONTENT_MODULES } from "@/lib/nav";
 
-/** Admin modules that still render the generic placeholder. */
-/** Modules with a real page today; the rest still render the placeholder. */
-const IMPLEMENTED_ADMIN_MODULES = new Set([
-  "/admin",
-  "/admin/santri",
-  "/admin/ustadz",
-  "/admin/unit-kelas",
-  "/admin/halaqah",
-  "/admin/hafalan",
-  "/admin/absensi",
-  "/admin/jadwal",
-  "/admin/materi",
-  "/admin/keuangan",
-  "/admin/tagihan",
-  "/admin/ppdb",
-]);
+/**
+ * Lazy loader per public tab for the admin content modules (§5.14), keyed by
+ * the tab path. Every entry in `PUBLIC_NAV_LINKS` must have one — the loop
+ * below throws at startup otherwise (mirrors the CONTENT_TAB_ICONS check in
+ * nav.test.ts).
+ */
+const CONTENT_PAGES: Record<string, () => Promise<{ default: React.ComponentType }>> = {
+  "/": () => import("@/pages/admin/konten/beranda"),
+  "/tentang": () => import("@/pages/admin/konten/tentang"),
+  "/visi-misi": () => import("@/pages/admin/konten/visi-misi"),
+  "/program": () => import("@/pages/admin/konten/program"),
+  "/kegiatan": () => import("@/pages/admin/konten/kegiatan"),
+  "/berita": () => import("@/pages/admin/konten/berita"),
+  "/galeri": () => import("@/pages/admin/konten/galeri"),
+  "/ppdb": () => import("@/pages/admin/konten/ppdb"),
+  "/kontak": () => import("@/pages/admin/konten/kontak"),
+};
 
-const PENDING_ADMIN_MODULES: AdminNavItem[] = FLAT_ADMIN_NAV.filter(
-  (item) =>
-    !IMPLEMENTED_ADMIN_MODULES.has(item.to) &&
-    !ADMIN_CONTENT_NAV.some((content) => content.to === item.to),
-);
+for (const module of ADMIN_CONTENT_MODULES) {
+  if (!CONTENT_PAGES[module.tab]) {
+    throw new Error(`Tidak ada halaman admin konten untuk tab ${module.tab}`);
+  }
+}
 
 /**
  * Route table (SPEC §3, §7). Every page is code-split so the initial download
@@ -130,7 +124,7 @@ export const router = createBrowserRouter([
             lazy: async () => ({ Component: (await import("@/pages/admin/dashboard")).default }),
           },
           {
-            // First fully implemented module (SPEC §5.2); the rest are placeholders.
+            // SPEC §5.2: santri records.
             path: "santri",
             lazy: async () => ({ Component: (await import("@/pages/admin/santri")).default }),
           },
@@ -186,19 +180,46 @@ export const router = createBrowserRouter([
             lazy: async () => ({ Component: (await import("@/pages/admin/ppdb")).default }),
           },
           {
+            // SPEC §5.13: announcements targeted at roles and units.
+            path: "pengumuman",
+            lazy: async () => ({ Component: (await import("@/pages/admin/pengumuman")).default }),
+          },
+          {
+            // SPEC §5.14: admin index for the per-tab content modules.
             path: "konten",
-            element: <ContentOverview modules={ADMIN_CONTENT_NAV} />,
+            lazy: async () => ({
+              Component: (await import("@/pages/admin/konten/overview")).default,
+            }),
           },
           // One module per public navbar tab (SPEC §5.14).
           ...ADMIN_CONTENT_MODULES.map((module) => ({
             path: module.to.slice("/admin/".length),
-            element: <ContentModule tab={module.tab} title={module.label} />,
+            lazy: async () => ({ Component: (await CONTENT_PAGES[module.tab]()).default }),
           })),
-          // Remaining admin modules, replaced as their delivery step arrives.
-          ...PENDING_ADMIN_MODULES.filter((item) => item.to !== "/admin").map((item) => ({
-            path: item.to.slice("/admin/".length),
-            element: <Segera title={item.label} />,
-          })),
+          {
+            // SPEC §5.16: academic years with one active row.
+            path: "tahun-ajaran",
+            lazy: async () => ({
+              Component: (await import("@/pages/admin/tahun-ajaran")).default,
+            }),
+          },
+          {
+            // SPEC §5.15: accounts, roles and activation.
+            path: "pengguna",
+            lazy: async () => ({ Component: (await import("@/pages/admin/pengguna")).default }),
+          },
+          {
+            // SPEC §5.16: school identity, logo and bank details.
+            path: "pengaturan",
+            lazy: async () => ({ Component: (await import("@/pages/admin/pengaturan")).default }),
+          },
+          {
+            // SPEC §5.17: append-only audit trail.
+            path: "log-aktivitas",
+            lazy: async () => ({
+              Component: (await import("@/pages/admin/log-aktivitas")).default,
+            }),
+          },
         ],
         errorElement: <ErrorPage title="Gagal memuat halaman admin" />,
       },
