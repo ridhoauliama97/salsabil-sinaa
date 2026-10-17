@@ -1,152 +1,185 @@
 import { BookOpenCheck, ClipboardCheck, GraduationCap, Users } from "lucide-react";
 
 import { DataTable, type DataTableColumn } from "@/components/shared/data-table";
+import { EmptyState } from "@/components/shared/empty-state";
 import { PageHeader } from "@/components/shared/page-header";
-import { ProgressRing } from "@/components/shared/progress-ring";
 import { StatCard } from "@/components/shared/stat-card";
 import { StatusBadge } from "@/components/shared/status-badge";
+import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Skeleton } from "@/components/ui/skeleton";
-import { supabaseReady } from "@/lib/supabase";
-import type { StudentStatus } from "@/types/common";
+import { useDashboardSnapshot } from "@/features/dashboard/hooks";
+import { formatTanggal } from "@/lib/format";
+import type { DashboardSantriRow } from "@/features/dashboard/api";
 
 /**
- * Step 1 scope: proves the shared admin components render with representative
- * data. Real Supabase queries arrive with the dashboard module (Step 4).
+ * Dashboard admin (SPEC §5.1) — every figure comes from the live tables
+ * (issue #15: the page previously rendered hardcoded sample data).
+ *
+ * "Kehadiran Hari Ini" is honest about absence: when no attendance has been
+ * recorded today the card shows "—" rather than an invented percentage, and
+ * the hafalan card reports the running month's real setoran counts.
  */
-interface SantriRow {
-  id: string;
-  nama: string;
-  unit: "RA" | "TPA" | "MDA";
-  angkatan: number;
-  status: StudentStatus;
-  juz: number;
-}
-
-const SANTRI_SAMPLE: SantriRow[] = [
-  { id: "1", nama: "Ahmad Fauzan Ramadhan", unit: "TPA", angkatan: 1447, status: "aktif", juz: 8 },
-  { id: "2", nama: "Siti Nur Halimah", unit: "MDA", angkatan: 1448, status: "aktif", juz: 12 },
-  { id: "3", nama: "Abdullah Faqih", unit: "RA", angkatan: 1447, status: "aktif", juz: 2 },
-  { id: "4", nama: "Muhammad Rijal", unit: "TPA", angkatan: 1446, status: "lulus", juz: 30 },
-  { id: "5", nama: "Aisyah Zahra", unit: "MDA", angkatan: 1448, status: "aktif", juz: 6 },
-  { id: "6", nama: "Hafizuddin Al-Amin", unit: "TPA", angkatan: 1447, status: "nonaktif", juz: 4 },
-];
-
 export default function Dashboard() {
-  const columns: DataTableColumn<SantriRow>[] = [
+  const { data: snapshot, isLoading, isError, error, refetch } = useDashboardSnapshot();
+
+  const columns: DataTableColumn<DashboardSantriRow>[] = [
+    {
+      id: "nis",
+      header: "NIS",
+      cell: (row) => <span className="font-mono text-xs">{row.nis}</span>,
+    },
     {
       id: "nama",
       header: "Nama Santri",
-      sortValue: (row) => row.nama,
-      searchText: (row) => row.nama,
-      cell: (row) => <span className="font-medium">{row.nama}</span>,
+      sortValue: (row) => row.full_name,
+      searchText: (row) => row.full_name,
+      cell: (row) => <span className="font-medium">{row.full_name}</span>,
     },
     {
-      id: "unit",
-      header: "Unit",
-      sortValue: (row) => row.unit,
+      id: "kelas",
+      header: "Unit · Kelas",
+      sortValue: (row) => `${row.unitCode ?? ""} ${row.className ?? ""}`,
+      align: "center",
+      cell: (row) =>
+        row.unitCode || row.className ? (
+          <span>
+            {row.unitCode ? <span className="font-semibold">{row.unitCode}</span> : null}
+            {row.unitCode && row.className ? " · " : ""}
+            {row.className ?? <span className="text-muted-foreground">Tanpa kelas</span>}
+          </span>
+        ) : (
+          <span className="text-muted-foreground">-</span>
+        ),
+    },
+    {
+      id: "status",
+      header: "Status",
       align: "center",
       cell: (row) => <StatusBadge category="student" value={row.status} />,
     },
     {
-      id: "angkatan",
-      header: "Angkatan",
-      sortValue: (row) => row.angkatan,
+      id: "terdaftar",
+      header: "Terdaftar",
+      sortValue: (row) => row.created_at,
       align: "right",
-      cell: (row) => <span className="tabular-nums">{row.angkatan}</span>,
-    },
-    {
-      id: "juz",
-      header: "Hafalan",
-      sortValue: (row) => row.juz,
-      align: "right",
-      cell: (row) => <span className="tabular-nums">{row.juz} / 30 juz</span>,
+      cell: (row) => (
+        <span className="tabular-nums text-muted-foreground">{formatTanggal(row.created_at)}</span>
+      ),
     },
   ];
+
+  const kehadiranValue = snapshot?.kehadiran
+    ? `${Math.round((snapshot.kehadiran.hadir / snapshot.kehadiran.total) * 100)}%`
+    : "—";
+  const kehadiranHint = snapshot?.kehadiran
+    ? `${snapshot.kehadiran.hadir} dari ${snapshot.kehadiran.total} santri tercatat hadir`
+    : "Belum ada absensi yang dicatat hari ini";
 
   return (
     <div className="space-y-6">
       <PageHeader
         title="Assalamu'alaikum"
         description="Ringkasan aktivitas sekolah hari ini."
-        actions={
-          <span className="hidden text-xs text-muted-foreground sm:inline">
-            {supabaseReady ? "Supabase tersambung" : "Supabase belum dikonfigurasi"}
-          </span>
-        }
       />
+
+      {isError ? (
+        <EmptyState
+          title="Gagal memuat ringkasan"
+          description={error instanceof Error ? error.message : "Coba muat ulang."}
+          action={
+            <Button variant="outline" onClick={() => void refetch()}>
+              Muat Ulang
+            </Button>
+          }
+        />
+      ) : null}
 
       <section aria-label="Statistik sekolah" className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <StatCard
-          label="Total Santri"
-          value={SANTRI_SAMPLE.length}
-          hint="Aktif di semua unit"
+          label="Total Santri Aktif"
+          value={snapshot?.santriAktif ?? 0}
+          hint="Status aktif di semua unit"
           icon={GraduationCap}
-          trend={{ value: 4.2 }}
+          loading={isLoading}
         />
         <StatCard
           label="Ustadz & Ustadzah"
-          value={12}
-          hint="Termasuk 2 staf"
+          value={snapshot?.ustadzAktif ?? 0}
+          hint="Belum termasuk staf non-ajar"
           icon={Users}
           tone="info"
+          loading={isLoading}
         />
         <StatCard
           label="Halaqah Aktif"
-          value={9}
-          hint="Subuh, MSA, Asar"
+          value={snapshot?.halaqahAktif ?? 0}
+          hint="Halaqah berstatus aktif"
           icon={BookOpenCheck}
           tone="accent"
+          loading={isLoading}
         />
         <StatCard
           label="Kehadiran Hari Ini"
-          value="94%"
-          hint="2 Santri belum hadir"
+          value={kehadiranValue}
+          hint={kehadiranHint}
           icon={ClipboardCheck}
           tone="success"
+          loading={isLoading}
         />
       </section>
 
       <div className="grid gap-6 lg:grid-cols-3">
         <Card className="lg:col-span-1">
           <CardHeader>
-            <CardTitle className="text-base">Progres Hafalan</CardTitle>
-            <CardDescription>Rata-rata setoran bulan ini</CardDescription>
+            <CardTitle className="text-base">Setoran Hafalan Bulan Ini</CardTitle>
+            <CardDescription>Rekapan jenis setoran pada bulan berjalan</CardDescription>
           </CardHeader>
-          <CardContent className="space-y-6">
-            <ProgressRing value={18} max={30} caption="18 dari 30 juz" className="mx-auto" />
-            <div className="space-y-3">
-              <div className="space-y-1.5">
-                <div className="flex justify-between text-sm">
-                  <span className="text-muted-foreground">Ziyadah</span>
-                  <span className="tabular-nums font-medium">128 ayat</span>
-                </div>
-                <Skeleton className="h-2 w-full" />
-              </div>
-              <div className="space-y-1.5">
-                <div className="flex justify-between text-sm">
-                  <span className="text-muted-foreground">Murojaah</span>
-                  <span className="tabular-nums font-medium">64 ayat</span>
-                </div>
-                <Skeleton className="h-2 w-full" />
-              </div>
+          <CardContent className="space-y-4">
+            <div className="flex items-baseline gap-2">
+              <span className="text-3xl font-bold tabular-nums">
+                {snapshot?.hafalanBulanIni.total ?? 0}
+              </span>
+              <span className="text-sm text-muted-foreground">setoran tercatat</span>
             </div>
+            <dl className="space-y-2 text-sm">
+              <div className="flex justify-between gap-2">
+                <dt className="text-muted-foreground">Ziyadah</dt>
+                <dd className="font-medium tabular-nums">
+                  {snapshot?.hafalanBulanIni.ziyadah ?? 0}
+                </dd>
+              </div>
+              <div className="flex justify-between gap-2">
+                <dt className="text-muted-foreground">Murojaah</dt>
+                <dd className="font-medium tabular-nums">
+                  {snapshot?.hafalanBulanIni.murojaah ?? 0}
+                </dd>
+              </div>
+              <div className="flex justify-between gap-2">
+                <dt className="text-muted-foreground">Tilawah</dt>
+                <dd className="font-medium tabular-nums">
+                  {snapshot?.hafalanBulanIni.tilawah ?? 0}
+                </dd>
+              </div>
+            </dl>
+            <p className="text-xs text-muted-foreground">
+              Rincian per santri dan per halaqah ada di menu Hafalan.
+            </p>
           </CardContent>
         </Card>
 
         <Card className="lg:col-span-2">
           <CardHeader>
             <CardTitle className="text-base">Santri Terbaru</CardTitle>
-            <CardDescription>Data contoh untuk memvalidasi komponen tabel</CardDescription>
+            <CardDescription>8 pendaftaran santri terakhir</CardDescription>
           </CardHeader>
           <CardContent>
             <DataTable
               columns={columns}
-              rows={SANTRI_SAMPLE}
+              rows={snapshot?.santriTerbaru ?? []}
               getRowId={(row) => row.id}
-              caption="Contoh data Santri"
-              searchLabel="Santri"
-              pageSize={5}
+              caption="Santri terbaru berdasarkan tanggal terdaftar"
+              pageSize={8}
+              loading={isLoading}
               emptyTitle="Belum ada data Santri"
               emptyDescription="Tambahkan data Santri untuk memulai."
             />

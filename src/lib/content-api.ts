@@ -1,6 +1,7 @@
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 
 import { supabaseReady } from "@/lib/supabase-env";
+import { restGet, restPost, restSelect } from "@/lib/postgrest-rest";
 import { ABOUT } from "@/content/about";
 import { PROGRAMS } from "@/content/programs";
 import { TESTIMONIALS, VISION } from "@/content/vision";
@@ -17,25 +18,17 @@ import type {
 /**
  * Public content data access (SPEC §3: content comes from the database).
  *
- * Every `queryFn` reads the live Supabase tables seeded by migration 0016.
- * Without credentials (`supabaseReady === false`) the seeded modules in
- * `src/content/*` stand in so layouts keep rendering during local review —
- * the fallback lives here and nowhere else. No other file may import from
- * `@/content/*` directly.
+ * Every `queryFn` reads the live Supabase tables seeded by migration 0016
+ * through the plain-`fetch` PostgREST client (`postgrest-rest.ts`) — issue #16
+ * lever 1: supabase-js (~54 kB gz) no longer sits on the critical path of the
+ * public site just to run read-only queries. Without credentials
+ * (`supabaseReady === false`) the seeded modules in `src/content/*` stand in
+ * so layouts keep rendering during local review — the fallback lives here and
+ * nowhere else. No other file may import from `@/content/*` directly.
  *
  * Content is edited rarely: `staleTime: 5 * 60_000` avoids refetch storms
  * without freezing an admin edit from showing on a revisit.
  */
-
-/**
- * `@supabase/supabase-js` is a large chunk (~55 kB gzipped); loading it only
- * when a query actually runs keeps it off the initial download of the public
- * site (SPEC §7). The module cache makes every repeat call free.
- */
-async function loadSupabase() {
-  const { supabase } = await import("@/lib/supabase");
-  return supabase;
-}
 
 export const contentKeys = {
   programs: ["content", "programs"] as const,
@@ -164,7 +157,7 @@ function one<T>(value: Relation<T>): T | null {
   return Array.isArray(value) ? (value[0] ?? null) : value;
 }
 
-/** A row as the untyped Supabase client hands it over: every column is `any`. */
+/** A row as the untyped REST client hands it over: every column is `any`. */
 type RawRow = Record<string, unknown>;
 
 function mapProgram(row: RawRow): Program {
@@ -200,14 +193,12 @@ export function usePrograms() {
     queryKey: contentKeys.programs,
     queryFn: async (): Promise<Program[]> => {
       if (!supabaseReady) return PROGRAMS;
-      const supabase = await loadSupabase();
-      const { data, error } = await supabase
-        .from("programs")
-        .select(PROGRAM_SELECT)
-        .eq("is_active", true)
-        .order("sort_order");
-      if (error) throw error;
-      return (data ?? []).map((row) => mapProgram(row as unknown as RawRow));
+      const rows = await restGet<RawRow>("programs", {
+        select: restSelect(PROGRAM_SELECT),
+        is_active: "eq.true",
+        order: "sort_order.asc",
+      });
+      return rows.map((row) => mapProgram(row));
     },
     staleTime: 5 * 60_000,
   });
@@ -219,14 +210,11 @@ export function useProgram(slug: string) {
     queryFn: async (): Promise<Program | null> => {
       const fromStatic = PROGRAMS.find((program) => program.slug === slug) ?? null;
       if (!supabaseReady) return fromStatic;
-      const supabase = await loadSupabase();
-      const { data, error } = await supabase
-        .from("programs")
-        .select(PROGRAM_SELECT)
-        .eq("slug", slug)
-        .maybeSingle();
-      if (error) throw error;
-      return data ? mapProgram(data as unknown as RawRow) : fromStatic;
+      const rows = await restGet<RawRow>("programs", {
+        select: restSelect(PROGRAM_SELECT),
+        slug: `eq.${slug}`,
+      });
+      return rows[0] ? mapProgram(rows[0]) : fromStatic;
     },
     staleTime: 5 * 60_000,
   });
@@ -248,15 +236,12 @@ export function useAbout() {
     queryKey: contentKeys.about,
     queryFn: async (): Promise<AboutContent | null> => {
       if (!supabaseReady) return ABOUT;
-      const supabase = await loadSupabase();
-      const { data, error } = await supabase
-        .from("about_content")
-        .select("tagline, profile, history, leadership, facilities")
-        .maybeSingle();
-      if (error) throw error;
-      if (!data) return ABOUT;
+      const rows = await restGet<RawRow>("about_content", {
+        select: restSelect("tagline, profile, history, leadership, facilities"),
+      });
+      const row = rows[0];
+      if (!row) return ABOUT;
 
-      const row = data as unknown as RawRow;
       const leadership =
         one<{ name: string; role: string; message: string }>(row.leadership as never) ??
         ABOUT.leadership;
@@ -278,15 +263,12 @@ export function useVision() {
     queryKey: contentKeys.vision,
     queryFn: async (): Promise<VisionContent | null> => {
       if (!supabaseReady) return VISION;
-      const supabase = await loadSupabase();
-      const { data, error } = await supabase
-        .from("vision_content")
-        .select("vision, mission, objectives, values")
-        .maybeSingle();
-      if (error) throw error;
-      if (!data) return VISION;
+      const rows = await restGet<RawRow>("vision_content", {
+        select: restSelect("vision, mission, objectives, values"),
+      });
+      const row = rows[0];
+      if (!row) return VISION;
 
-      const row = data as unknown as RawRow;
       return {
         vision: (row.vision ?? "") as string,
         mission: (row.mission ?? []) as string[],
@@ -303,14 +285,12 @@ export function useTestimonials() {
     queryKey: contentKeys.testimonials,
     queryFn: async (): Promise<Testimonial[]> => {
       if (!supabaseReady) return TESTIMONIALS;
-      const supabase = await loadSupabase();
-      const { data, error } = await supabase
-        .from("testimonials")
-        .select("id, highlight, name, relation, child_name, program")
-        .eq("is_published", true)
-        .order("sort_order");
-      if (error) throw error;
-      return (data ?? []).map((row) => ({
+      const rows = await restGet<RawRow>("testimonials", {
+        select: restSelect("id, highlight, name, relation, child_name, program"),
+        is_published: "eq.true",
+        order: "sort_order.asc",
+      });
+      return rows.map((row) => ({
         id: row.id as string,
         highlight: row.highlight as string,
         name: row.name as string,
@@ -331,14 +311,14 @@ export function useActivities() {
   return useQuery({
     queryKey: contentKeys.activities,
     queryFn: async (): Promise<ActivityItem[]> => {
-      const supabase = await loadSupabase();
-      const { data, error } = await supabase
-        .from("activities")
-        .select("id, slug, title, excerpt, body, category, schedule, location, audience, cover_url")
-        .eq("is_published", true)
-        .order("published_at", { ascending: false });
-      if (error) throw error;
-      return (data ?? []).map((row) => ({
+      const rows = await restGet<RawRow>("activities", {
+        select: restSelect(
+          "id, slug, title, excerpt, body, category, schedule, location, audience, cover_url",
+        ),
+        is_published: "eq.true",
+        order: "published_at.desc",
+      });
+      return rows.map((row) => ({
         id: row.id as string,
         slug: row.slug as string,
         title: row.title as string,
@@ -359,16 +339,15 @@ export function useActivity(slug: string) {
   return useQuery({
     queryKey: [...contentKeys.activities, slug],
     queryFn: async (): Promise<ActivityItem | null> => {
-      const supabase = await loadSupabase();
-      const { data, error } = await supabase
-        .from("activities")
-        .select("id, slug, title, excerpt, body, category, schedule, location, audience, cover_url")
-        .eq("slug", slug)
-        .eq("is_published", true)
-        .maybeSingle();
-      if (error) throw error;
-      if (!data) return null;
-      const row = data as unknown as RawRow;
+      const rows = await restGet<RawRow>("activities", {
+        select: restSelect(
+          "id, slug, title, excerpt, body, category, schedule, location, audience, cover_url",
+        ),
+        slug: `eq.${slug}`,
+        is_published: "eq.true",
+      });
+      const row = rows[0];
+      if (!row) return null;
       return {
         id: row.id as string,
         slug: row.slug as string,
@@ -390,14 +369,14 @@ export function useNews() {
   return useQuery({
     queryKey: contentKeys.news,
     queryFn: async (): Promise<NewsItem[]> => {
-      const supabase = await loadSupabase();
-      const { data, error } = await supabase
-        .from("news")
-        .select("id, slug, title, excerpt, body, category, cover_url, author, published_at")
-        .eq("is_published", true)
-        .order("published_at", { ascending: false });
-      if (error) throw error;
-      return (data ?? []).map((row) => ({
+      const rows = await restGet<RawRow>("news", {
+        select: restSelect(
+          "id, slug, title, excerpt, body, category, cover_url, author, published_at",
+        ),
+        is_published: "eq.true",
+        order: "published_at.desc",
+      });
+      return rows.map((row) => ({
         id: row.id as string,
         slug: row.slug as string,
         title: row.title as string,
@@ -417,16 +396,15 @@ export function useNewsItem(slug: string) {
   return useQuery({
     queryKey: [...contentKeys.news, slug],
     queryFn: async (): Promise<NewsItem | null> => {
-      const supabase = await loadSupabase();
-      const { data, error } = await supabase
-        .from("news")
-        .select("id, slug, title, excerpt, body, category, cover_url, author, published_at")
-        .eq("slug", slug)
-        .eq("is_published", true)
-        .maybeSingle();
-      if (error) throw error;
-      if (!data) return null;
-      const row = data as unknown as RawRow;
+      const rows = await restGet<RawRow>("news", {
+        select: restSelect(
+          "id, slug, title, excerpt, body, category, cover_url, author, published_at",
+        ),
+        slug: `eq.${slug}`,
+        is_published: "eq.true",
+      });
+      const row = rows[0];
+      if (!row) return null;
       return {
         id: row.id as string,
         slug: row.slug as string,
@@ -447,14 +425,12 @@ export function useGallery() {
   return useQuery({
     queryKey: contentKeys.gallery,
     queryFn: async (): Promise<GalleryItem[]> => {
-      const supabase = await loadSupabase();
-      const { data, error } = await supabase
-        .from("gallery")
-        .select("id, title, caption, category, image_url, tone")
-        .eq("is_published", true)
-        .order("sort_order");
-      if (error) throw error;
-      return (data ?? []).map((row) => ({
+      const rows = await restGet<RawRow>("gallery", {
+        select: restSelect("id, title, caption, category, image_url, tone"),
+        is_published: "eq.true",
+        order: "sort_order.asc",
+      });
+      return rows.map((row) => ({
         id: row.id as string,
         title: row.title as string,
         caption: (row.caption ?? "") as string,
@@ -483,13 +459,11 @@ export function useSiteStats() {
           teachingYears: new Date().getFullYear() - FALLBACK_STATS.foundedYear,
         };
       }
-      const supabase = await loadSupabase();
-      const { data, error } = await supabase.rpc("public_site_stats");
-      if (error) throw error;
+      const rows = await restPost<RawRow[]>("rpc/public_site_stats", {});
       // (administrators' create/update/delete invalidate ["content"], so this
       // refetches fresh aggregates right after a change; the always-on-mount
       // refetch below covers direct re-entries to the landing page)
-      const row = (data?.[0] ?? {}) as unknown as RawRow;
+      const row = (rows[0] ?? {}) as unknown as RawRow;
       const santriCount = (row.santri_count ?? 0) as number;
       const teacherCount = (row.teacher_count ?? 0) as number;
       const halaqahCount = (row.halaqah_count ?? 0) as number;
@@ -519,14 +493,11 @@ export function useAdmission() {
     queryKey: contentKeys.admission,
     queryFn: async (): Promise<AdmissionContentShape | null> => {
       if (!supabaseReady) return null;
-      const supabase = await loadSupabase();
-      const { data, error } = await supabase
-        .from("admission_content")
-        .select("academic_year, open_until, intro, requirements, documents, flow, faq")
-        .maybeSingle();
-      if (error) throw error;
-      if (!data) return null;
-      const row = data as unknown as RawRow;
+      const rows = await restGet<RawRow>("admission_content", {
+        select: restSelect("academic_year, open_until, intro, requirements, documents, flow, faq"),
+      });
+      const row = rows[0];
+      if (!row) return null;
       return {
         academicYear: (row.academic_year ?? null) as string | null,
         openUntil: (row.open_until ?? null) as string | null,
@@ -546,16 +517,13 @@ export function useSchoolSettings() {
     queryKey: contentKeys.settings,
     queryFn: async (): Promise<SchoolInfo | null> => {
       if (!supabaseReady) return null;
-      const supabase = await loadSupabase();
-      const { data, error } = await supabase
-        .from("school_settings")
-        .select(
+      const rows = await restGet<RawRow>("school_settings", {
+        select: restSelect(
           "name, short_name, tagline, address, phone, email, website, logo_url, whatsapp_url, map_embed_url",
-        )
-        .maybeSingle();
-      if (error) throw error;
-      if (!data) return null;
-      const row = data as unknown as RawRow;
+        ),
+      });
+      const row = rows[0];
+      if (!row) return null;
       return {
         name: (row.name ?? "") as string,
         shortName: (row.short_name ?? null) as string | null,
@@ -586,6 +554,7 @@ function registrationNumber(): string {
 
 /** Insert one PPDB applicant; resolves with the generated registration number. */
 export async function submitAdmission(input: AdmissionFormInput): Promise<string> {
+  if (!supabaseReady) throw new Error("Layanan pendaftaran belum tersedia. Coba lagi nanti.");
   const row = {
     registration_number: registrationNumber(),
     full_name: input.fullName,
@@ -602,16 +571,14 @@ export async function submitAdmission(input: AdmissionFormInput): Promise<string
     notes: input.notes,
     status: "baru" as const,
   };
-  const supabase = await loadSupabase();
-  const { data, error } = await supabase
-    .from("admissions")
-    .insert(row)
-    .select("registration_number");
-  if (error) throw error;
-  return ((data?.[0] as unknown as RawRow)?.registration_number ?? "") as string;
+  const rows = await restPost<RawRow[]>("admissions", row, {
+    select: "registration_number",
+  });
+  return ((rows[0] as unknown as RawRow)?.registration_number ?? "") as string;
 }
 
 export async function submitContactMessage(input: ContactFormInput): Promise<void> {
+  if (!supabaseReady) throw new Error("Layanan pesan belum tersedia. Coba lagi nanti.");
   const row = {
     name: input.name,
     email: input.email,
@@ -619,9 +586,7 @@ export async function submitContactMessage(input: ContactFormInput): Promise<voi
     subject: input.subject,
     message: input.message,
   };
-  const supabase = await loadSupabase();
-  const { error } = await supabase.from("contact_messages").insert(row);
-  if (error) throw error;
+  await restPost("contact_messages", row);
 }
 
 export interface AdmissionSubmissionResult {

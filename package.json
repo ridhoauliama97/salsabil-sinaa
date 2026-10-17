@@ -23,6 +23,7 @@
     "db:push": "supabase db push",
     "db:cloud:check": "node scripts/check-cloud.mjs",
     "db:cloud:queries": "node scripts/check-queries.mjs",
+    "db:cloud:rest": "node scripts/check-rest-queries.mjs",
     "user:create": "node scripts/create-user.mjs",
     "db:status": "supabase status"
   },

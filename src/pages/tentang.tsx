@@ -7,7 +7,8 @@ import { SectionTitle } from "@/components/shared/section-title";
 import { ToneBadge } from "@/components/shared/status-badge";
 import { Card, CardContent } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
-import { supabase } from "@/lib/supabase";
+import { supabaseReady } from "@/lib/supabase-env";
+import { restGet, restSelect } from "@/lib/postgrest-rest";
 import { useAbout } from "@/lib/content-api";
 
 interface TeacherRow {
@@ -23,13 +24,15 @@ function useTeachers() {
   return useQuery({
     queryKey: ["content", "teachers"],
     // RLS: `teachers` is public-read (SPEC 0010) — this is the Tentang roster.
+    // Read through the plain-REST client (issue #16 lever 1): no supabase-js
+    // on the public path.
     queryFn: async (): Promise<TeacherRow[]> => {
-      const { data, error } = await supabase
-        .from("teachers")
-        .select("id, full_name, title, gender, expertise, bio")
-        .order("full_name");
-      if (error) throw error;
-      return (data ?? []).map((row) => ({
+      if (!supabaseReady) return [];
+      const rows = await restGet<Record<string, unknown>>("teachers", {
+        select: restSelect("id, full_name, title, gender, expertise, bio"),
+        order: "full_name.asc",
+      });
+      return rows.map((row) => ({
         id: row.id as string,
         full_name: row.full_name as string,
         title: (row.title ?? null) as string | null,

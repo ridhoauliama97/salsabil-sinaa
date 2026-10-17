@@ -5,16 +5,9 @@ import type { ReactNode } from "react";
 
 // Unit tests cover the offline fallback only: mocking supabase-env forces the
 // content-api seam onto the `src/content/*` seed data. Networked DB reads are
-// the cloud check's job (AGENTS.md §0.1 db:cloud:check).
+// the cloud check's job (AGENTS.md §0.1 db:cloud:check + db:cloud:rest).
 vi.mock("@/lib/supabase-env", () => ({
   supabaseReady: false,
-}));
-vi.mock("@/lib/supabase", () => ({
-  supabase: {
-    from: () => {
-      throw new Error("unit tests must not touch Supabase");
-    },
-  },
 }));
 
 import {
