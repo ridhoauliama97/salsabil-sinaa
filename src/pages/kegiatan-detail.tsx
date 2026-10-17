@@ -83,7 +83,8 @@ export default function KegiatanDetail() {
             <img
               src={activity.cover ?? ""}
               alt={`Kegiatan ${activity.title}`}
-              loading="lazy"
+              loading="eager"
+              fetchPriority="high"
               width={1200}
               height={800}
               className="aspect-[3/2] w-full object-cover"

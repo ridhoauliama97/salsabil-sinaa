@@ -188,6 +188,8 @@ export function SchoolIdentityForm() {
               alt="Logo sekolah saat ini"
               width={72}
               height={72}
+              loading="lazy"
+              decoding="async"
               className="h-20 w-20 rounded-md border bg-muted/40 object-contain p-1"
             />
             <div className="space-y-1 text-sm">

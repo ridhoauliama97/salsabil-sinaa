@@ -62,8 +62,14 @@ export function CreateStudentDialog({ open, onOpenChange, onSaved }: CreateStude
 
   const availableClasses = useMemo(() => {
     const all = options?.classes ?? [];
-    if (!academicYearId) return all;
-    return all.filter((item) => item.academicYearId === academicYearId);
+    const filtered = !academicYearId
+      ? all
+      : all.filter((item) => item.academicYearId === academicYearId);
+    // Sort by unit code, then class name so groups read naturally.
+    return [...filtered].sort((a, b) => {
+      if (a.unitCode !== b.unitCode) return a.unitCode.localeCompare(b.unitCode);
+      return a.name.localeCompare(b.name);
+    });
   }, [options, academicYearId]);
 
   const onSubmit = async (values: StudentFormValues) => {
@@ -213,7 +219,7 @@ export function CreateStudentDialog({ open, onOpenChange, onSaved }: CreateStude
                   <SelectItem value={NONE}>Tanpa kelas</SelectItem>
                   {availableClasses.map((item) => (
                     <SelectItem key={item.id} value={item.id}>
-                      {item.name}
+                      {item.unitLabel}
                     </SelectItem>
                   ))}
                 </SelectContent>

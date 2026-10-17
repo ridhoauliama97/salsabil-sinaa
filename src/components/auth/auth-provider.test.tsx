@@ -44,6 +44,10 @@ const tool = vi.hoisted(() => {
   };
 });
 
+vi.mock("@/lib/supabase-env", () => ({
+  supabaseReady: true,
+}));
+
 vi.mock("@/lib/supabase", () => ({
   supabaseReady: true,
   supabase: {

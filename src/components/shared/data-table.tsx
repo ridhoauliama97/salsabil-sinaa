@@ -305,6 +305,7 @@ export function DataTable<T>({
                 return (
                   <TableHead
                     key={column.id}
+                    scope="col"
                     className={cn(ALIGN_CLASS[column.align ?? "left"], column.className)}
                     aria-sort={
                       isSorted ? (direction === "asc" ? "ascending" : "descending") : undefined
@@ -315,7 +316,7 @@ export function DataTable<T>({
                         type="button"
                         onClick={() => toggleSort(column.id)}
                         className={cn(
-                          "inline-flex items-center gap-1 rounded font-medium transition-colors hover:text-foreground",
+                          "inline-flex items-center gap-1 rounded font-medium transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
                           isSorted && "text-primary",
                           column.align === "right" && "flex-row-reverse",
                         )}

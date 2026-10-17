@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { BookOpenCheck, CalendarDays, Target, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 
@@ -16,6 +16,7 @@ import { TargetDialog } from "@/features/hafalan/target-dialog";
 import { useDeleteTarget, useStudentProgress, useSurahs } from "@/features/hafalan/hooks";
 import { JUZ_COUNT, surahsOfJuz } from "@/features/hafalan/juz";
 import type { SetoranRow } from "@/features/hafalan/api";
+import { loadArabicFont } from "@/lib/fonts";
 
 interface StudentProgressProps {
   studentId: string;
@@ -34,6 +35,12 @@ export function StudentProgress({ studentId, studentName }: StudentProgressProps
   const { data: surahs } = useSurahs();
   const deleteTarget = useDeleteTarget();
   const [targetOpen, setTargetOpen] = useState(false);
+
+  // Surah names render in Arabic; load the Amiri subset for this view too so a
+  // deep-link straight into Hafalan still renders the script in Amiri (SPEC §7).
+  useEffect(() => {
+    void loadArabicFont();
+  }, []);
 
   const surahIds = useMemo(() => (surahs ?? []).map((surah) => surah.id), [surahs]);
 
@@ -221,7 +228,11 @@ export function StudentProgress({ studentId, studentName }: StudentProgressProps
                             <span className="text-sm font-medium">
                               {item.id}. {item.latinName}
                             </span>
-                            <span className="arabic text-sm text-muted-foreground" dir="rtl">
+                            <span
+                              className="arabic text-sm text-muted-foreground"
+                              dir="rtl"
+                              lang="ar"
+                            >
                               {item.arabicName}
                             </span>
                           </div>

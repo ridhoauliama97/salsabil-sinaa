@@ -22,6 +22,11 @@ export default {
       fontFamily: {
         sans: ["Plus Jakarta Sans Variable", "system-ui", "sans-serif"],
         arabic: ["Amiri", "serif"],
+        // Platform Naskh for decorative Arabic (the landing hero): no webfont
+        // download, so first paint never waits on the 106 kB Amiri subset —
+        // the Arabic webfont loads only where the script is the content
+        // (Hafalan, the login brand panel). See SPEC §7.
+        "arabic-system": ["system-ui", '"Noto Naskh Arabic"', '"Segoe UI"', "serif"],
       },
       colors: {
         border: "hsl(var(--border))",

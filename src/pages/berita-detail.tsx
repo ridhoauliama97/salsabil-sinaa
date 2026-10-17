@@ -78,7 +78,8 @@ export default function BeritaDetail() {
         <img
           src={item.cover ?? ""}
           alt={`Ilustrasi ${item.title}`}
-          loading="lazy"
+          loading="eager"
+          fetchPriority="high"
           width={1200}
           height={800}
           className="rounded-xl border object-cover"

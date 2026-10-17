@@ -74,6 +74,10 @@ export default function Galeri() {
           <img
             src={row.image_url}
             alt=""
+            width={64}
+            height={40}
+            loading="lazy"
+            decoding="async"
             className="h-10 w-16 rounded-md border bg-muted/40 object-cover"
           />
           <div className="space-y-0.5">

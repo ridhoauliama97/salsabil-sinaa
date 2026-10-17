@@ -1,7 +1,18 @@
-import { useSchoolSettings } from "@/lib/content-api";
+import { lazy, Suspense } from "react";
+
 import { cn } from "@/lib/utils";
 
 export const LOGO_SRC = "/logo.svg";
+
+/**
+ * Uploaded variant of the mark, code-split so `content-api` (and react-query)
+ * stay off the critical path — see the module itself for the reasoning.
+ */
+const UploadedLogo = lazy(() =>
+  import("@/components/shared/uploaded-logo").then((module) => ({
+    default: module.UploadedLogo,
+  })),
+);
 
 interface LogoProps {
   /** Pixel size for both dimensions — keeps layout shift at zero (SPEC §7). */
@@ -16,20 +27,24 @@ interface LogoProps {
  *
  * The real logo is uploaded in Pengaturan (`school_settings.logo_url`, public
  * `branding` bucket). `public/logo.svg` stays as the fallback mark until the
- * owner uploads theirs.
+ * owner uploads theirs — and as the first paint while the uploaded one is
+ * fetched, so nothing here blocks the initial render.
  */
 export function Logo({ size = 40, className, markOnly = false }: LogoProps) {
-  const { data } = useSchoolSettings();
   return (
     <span className={cn("inline-flex items-center gap-2", className)}>
-      <img
-        src={data?.logoUrl || LOGO_SRC}
-        alt=""
-        width={size}
-        height={size}
-        style={{ width: size, height: size }}
-        className="shrink-0 rounded-md object-contain"
-      />
+      <span className="relative shrink-0" style={{ width: size, height: size }}>
+        <img
+          src={LOGO_SRC}
+          alt=""
+          width={size}
+          height={size}
+          className="h-full w-full rounded-md object-contain"
+        />
+        <Suspense fallback={null}>
+          <UploadedLogo size={size} />
+        </Suspense>
+      </span>
       {!markOnly ? (
         <span className="hidden text-base font-extrabold tracking-tight text-primary sm:inline">
           Salsabil Sinaa

@@ -1,9 +1,8 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import type { Session, User } from "@supabase/supabase-js";
-import { toast } from "sonner";
 
 import { AuthContext, type AuthContextValue } from "@/hooks/use-auth";
-import { supabase, supabaseReady } from "@/lib/supabase";
+import { supabaseReady } from "@/lib/supabase-env";
 import type { Role } from "@/types/common";
 
 /**
@@ -38,28 +37,36 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     if (!supabaseReady) return;
 
     let active = true;
+    let unsubscribe: (() => void) | undefined;
 
-    void supabase.auth.getSession().then(({ data }) => {
+    // supabase-js is loaded on demand so it stays off the initial download of
+    // the public site (SPEC §7); the auth subscription starts when it arrives.
+    void import("@/lib/supabase").then(({ supabase }) => {
       if (!active) return;
-      setSession(data.session);
-      setSessionRead(true);
-    });
 
-    const { data: subscription } = supabase.auth.onAuthStateChange((_event, next) => {
-      // A token refresh, cross-tab broadcast, sign-in or sign-out: the event
-      // carries the authoritative session. Roles are only refetched when the
-      // user id actually changes (see the effect below).
-      setSessionRead(true);
-      setSession(next);
-      if (!next) {
-        setRoles([]);
-        setRolesUserId(null);
-      }
+      void supabase.auth.getSession().then(({ data }) => {
+        if (!active) return;
+        setSession(data.session);
+        setSessionRead(true);
+      });
+
+      const { data: subscription } = supabase.auth.onAuthStateChange((_event, next) => {
+        // A token refresh, cross-tab broadcast, sign-in or sign-out: the event
+        // carries the authoritative session. Roles are only refetched when the
+        // user id actually changes (see the effect below).
+        setSessionRead(true);
+        setSession(next);
+        if (!next) {
+          setRoles([]);
+          setRolesUserId(null);
+        }
+      });
+      unsubscribe = () => subscription.subscription.unsubscribe();
     });
 
     return () => {
       active = false;
-      subscription.subscription.unsubscribe();
+      unsubscribe?.();
     };
   }, []);
 
@@ -73,25 +80,33 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     if (rolesUserId === userId) return; // Known already — a refresh is not a sign-in.
 
     let active = true;
-    void Promise.all([
-      supabase.from("user_roles").select("role").eq("user_id", userId),
-      supabase.from("profiles").select("is_active").eq("id", userId),
-    ]).then(([rolesResult, profileResult]) => {
+    void import("@/lib/supabase").then(({ supabase }) => {
       if (!active) return;
 
-      // Deactivation (Pengguna module) removes access client-side too: no
-      // roles are granted and the session is closed with an explanation.
-      const profiles = (profileResult.data ?? []) as { is_active: boolean }[];
-      if (profiles[0]?.is_active === false) {
-        toast.error("Akun Anda dinonaktifkan. Hubungi administrator sekolah.");
-        setRoles([]);
-        setRolesUserId(userId);
-        void supabase.auth.signOut();
-        return;
-      }
+      void Promise.all([
+        supabase.from("user_roles").select("role").eq("user_id", userId),
+        supabase.from("profiles").select("is_active").eq("id", userId),
+      ]).then(([rolesResult, profileResult]) => {
+        if (!active) return;
 
-      setRoles(((rolesResult.data ?? []) as { role: Role }[]).map((row) => row.role));
-      setRolesUserId(userId);
+        // Deactivation (Pengguna module) removes access client-side too: no
+        // roles are granted and the session is closed with an explanation.
+        // Sonner is a large module and this is its only use in the entry graph,
+        // so the toast is loaded with the message (SPEC §7).
+        const profiles = (profileResult.data ?? []) as { is_active: boolean }[];
+        if (profiles[0]?.is_active === false) {
+          void import("sonner").then(({ toast }) =>
+            toast.error("Akun Anda dinonaktifkan. Hubungi administrator sekolah."),
+          );
+          setRoles([]);
+          setRolesUserId(userId);
+          void supabase.auth.signOut();
+          return;
+        }
+
+        setRoles(((rolesResult.data ?? []) as { role: Role }[]).map((row) => row.role));
+        setRolesUserId(userId);
+      });
     });
 
     return () => {
@@ -100,11 +115,13 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }, [userId, rolesUserId]);
 
   const signIn = useCallback(async (email: string, password: string) => {
+    const { supabase } = await import("@/lib/supabase");
     const { error } = await supabase.auth.signInWithPassword({ email, password });
     if (error) throw error;
   }, []);
 
   const signOut = useCallback(async () => {
+    const { supabase } = await import("@/lib/supabase");
     await supabase.auth.signOut();
   }, []);
 

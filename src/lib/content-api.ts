@@ -1,6 +1,6 @@
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 
-import { supabase, supabaseReady } from "@/lib/supabase";
+import { supabaseReady } from "@/lib/supabase-env";
 import { ABOUT } from "@/content/about";
 import { PROGRAMS } from "@/content/programs";
 import { TESTIMONIALS, VISION } from "@/content/vision";
@@ -26,6 +26,16 @@ import type {
  * Content is edited rarely: `staleTime: 5 * 60_000` avoids refetch storms
  * without freezing an admin edit from showing on a revisit.
  */
+
+/**
+ * `@supabase/supabase-js` is a large chunk (~55 kB gzipped); loading it only
+ * when a query actually runs keeps it off the initial download of the public
+ * site (SPEC §7). The module cache makes every repeat call free.
+ */
+async function loadSupabase() {
+  const { supabase } = await import("@/lib/supabase");
+  return supabase;
+}
 
 export const contentKeys = {
   programs: ["content", "programs"] as const,
@@ -190,6 +200,7 @@ export function usePrograms() {
     queryKey: contentKeys.programs,
     queryFn: async (): Promise<Program[]> => {
       if (!supabaseReady) return PROGRAMS;
+      const supabase = await loadSupabase();
       const { data, error } = await supabase
         .from("programs")
         .select(PROGRAM_SELECT)
@@ -208,6 +219,7 @@ export function useProgram(slug: string) {
     queryFn: async (): Promise<Program | null> => {
       const fromStatic = PROGRAMS.find((program) => program.slug === slug) ?? null;
       if (!supabaseReady) return fromStatic;
+      const supabase = await loadSupabase();
       const { data, error } = await supabase
         .from("programs")
         .select(PROGRAM_SELECT)
@@ -236,6 +248,7 @@ export function useAbout() {
     queryKey: contentKeys.about,
     queryFn: async (): Promise<AboutContent | null> => {
       if (!supabaseReady) return ABOUT;
+      const supabase = await loadSupabase();
       const { data, error } = await supabase
         .from("about_content")
         .select("tagline, profile, history, leadership, facilities")
@@ -265,6 +278,7 @@ export function useVision() {
     queryKey: contentKeys.vision,
     queryFn: async (): Promise<VisionContent | null> => {
       if (!supabaseReady) return VISION;
+      const supabase = await loadSupabase();
       const { data, error } = await supabase
         .from("vision_content")
         .select("vision, mission, objectives, values")
@@ -289,6 +303,7 @@ export function useTestimonials() {
     queryKey: contentKeys.testimonials,
     queryFn: async (): Promise<Testimonial[]> => {
       if (!supabaseReady) return TESTIMONIALS;
+      const supabase = await loadSupabase();
       const { data, error } = await supabase
         .from("testimonials")
         .select("id, highlight, name, relation, child_name, program")
@@ -316,6 +331,7 @@ export function useActivities() {
   return useQuery({
     queryKey: contentKeys.activities,
     queryFn: async (): Promise<ActivityItem[]> => {
+      const supabase = await loadSupabase();
       const { data, error } = await supabase
         .from("activities")
         .select("id, slug, title, excerpt, body, category, schedule, location, audience, cover_url")
@@ -343,6 +359,7 @@ export function useActivity(slug: string) {
   return useQuery({
     queryKey: [...contentKeys.activities, slug],
     queryFn: async (): Promise<ActivityItem | null> => {
+      const supabase = await loadSupabase();
       const { data, error } = await supabase
         .from("activities")
         .select("id, slug, title, excerpt, body, category, schedule, location, audience, cover_url")
@@ -373,6 +390,7 @@ export function useNews() {
   return useQuery({
     queryKey: contentKeys.news,
     queryFn: async (): Promise<NewsItem[]> => {
+      const supabase = await loadSupabase();
       const { data, error } = await supabase
         .from("news")
         .select("id, slug, title, excerpt, body, category, cover_url, author, published_at")
@@ -399,6 +417,7 @@ export function useNewsItem(slug: string) {
   return useQuery({
     queryKey: [...contentKeys.news, slug],
     queryFn: async (): Promise<NewsItem | null> => {
+      const supabase = await loadSupabase();
       const { data, error } = await supabase
         .from("news")
         .select("id, slug, title, excerpt, body, category, cover_url, author, published_at")
@@ -428,6 +447,7 @@ export function useGallery() {
   return useQuery({
     queryKey: contentKeys.gallery,
     queryFn: async (): Promise<GalleryItem[]> => {
+      const supabase = await loadSupabase();
       const { data, error } = await supabase
         .from("gallery")
         .select("id, title, caption, category, image_url, tone")
@@ -463,6 +483,7 @@ export function useSiteStats() {
           teachingYears: new Date().getFullYear() - FALLBACK_STATS.foundedYear,
         };
       }
+      const supabase = await loadSupabase();
       const { data, error } = await supabase.rpc("public_site_stats");
       if (error) throw error;
       // (administrators' create/update/delete invalidate ["content"], so this
@@ -498,6 +519,7 @@ export function useAdmission() {
     queryKey: contentKeys.admission,
     queryFn: async (): Promise<AdmissionContentShape | null> => {
       if (!supabaseReady) return null;
+      const supabase = await loadSupabase();
       const { data, error } = await supabase
         .from("admission_content")
         .select("academic_year, open_until, intro, requirements, documents, flow, faq")
@@ -524,6 +546,7 @@ export function useSchoolSettings() {
     queryKey: contentKeys.settings,
     queryFn: async (): Promise<SchoolInfo | null> => {
       if (!supabaseReady) return null;
+      const supabase = await loadSupabase();
       const { data, error } = await supabase
         .from("school_settings")
         .select(
@@ -579,6 +602,7 @@ export async function submitAdmission(input: AdmissionFormInput): Promise<string
     notes: input.notes,
     status: "baru" as const,
   };
+  const supabase = await loadSupabase();
   const { data, error } = await supabase
     .from("admissions")
     .insert(row)
@@ -595,6 +619,7 @@ export async function submitContactMessage(input: ContactFormInput): Promise<voi
     subject: input.subject,
     message: input.message,
   };
+  const supabase = await loadSupabase();
   const { error } = await supabase.from("contact_messages").insert(row);
   if (error) throw error;
 }

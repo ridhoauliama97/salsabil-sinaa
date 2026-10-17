@@ -56,7 +56,7 @@ export default function Santri() {
     if (unitCode === ALL || !options) return undefined;
     const unit = options.units.find((item) => item.code === unitCode);
     if (!unit) return [];
-    return options.classes.filter((item) => item.unitId === unit.id).map((item) => item.id);
+    return options.classes.filter((item) => item.unitCode === unit.code).map((item) => item.id);
   }, [options, unitCode]);
 
   const filters = useMemo(

@@ -197,7 +197,7 @@ export async function fetchStudent(studentId: string): Promise<StudentRow | null
 /** Everything a create/edit form needs: units, classes, halaqah, years. */
 export interface StudentFormOptions {
   units: { id: string; code: string; name: string }[];
-  classes: { id: string; name: string; unitId: string; academicYearId: string | null }[];
+  classes: { id: string; name: string; unitCode: string; unitLabel: string; academicYearId: string | null }[];
   halaqah: { id: string; name: string }[];
   academicYears: { id: string; name: string; isActive: boolean }[];
 }
@@ -222,12 +222,16 @@ export async function fetchStudentFormOptions(): Promise<StudentFormOptions> {
       code: row.code as string,
       name: row.name as string,
     })),
-    classes: (classes.data ?? []).map((row) => ({
-      id: row.id as string,
-      name: row.name as string,
-      unitId: row.unit_id as string,
-      academicYearId: (row.academic_year_id ?? null) as string | null,
-    })),
+    classes: (classes.data ?? []).map((row) => {
+      const unitCode = (units.data?.find((u) => u.id === row.unit_id)?.code as string | undefined) ?? "";
+      return {
+        id: row.id as string,
+        name: row.name as string,
+        unitCode,
+        unitLabel: unitCode ? `${unitCode} : ${row.name}` : (row.name as string),
+        academicYearId: (row.academic_year_id ?? null) as string | null,
+      };
+    }),
     halaqah: (halaqah.data ?? []).map((row) => ({
       id: row.id as string,
       name: row.name as string,

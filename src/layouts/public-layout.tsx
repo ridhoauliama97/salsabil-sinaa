@@ -1,20 +1,37 @@
-import { useState } from "react";
+import { lazy, Suspense, useEffect, useState } from "react";
 import { Link, NavLink, Outlet } from "react-router-dom";
 import { Menu } from "lucide-react";
 
 import { Logo } from "@/components/shared/logo";
 import { ThemeToggle } from "@/components/shared/theme-toggle";
 import { Button } from "@/components/ui/button";
-import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 import { PUBLIC_NAV_LINKS, SITE } from "@/lib/site";
+import { onIdle } from "@/lib/idle";
 import { cn } from "@/lib/utils";
 
 /**
- * Public site chrome: sticky navbar that collapses into a Sheet on mobile, plus
- * the site footer (SPEC §3).
+ * The mobile drawer drags Radix's dialog primitives along, so it lives in its
+ * own chunk — prefetched while idle, mounted on the first tap (SPEC §7).
+ */
+const MobileNav = lazy(() =>
+  import("@/components/shared/mobile-nav").then((module) => ({ default: module.MobileNav })),
+);
+
+/**
+ * Public site chrome: sticky navbar that collapses into a drawer on mobile,
+ * plus the site footer (SPEC §3).
  */
 export function PublicLayout() {
-  const [open, setOpen] = useState(false);
+  const [navLoaded, setNavLoaded] = useState(false);
+  const [navOpen, setNavOpen] = useState(false);
+
+  // Warm the drawer chunk once the page is idle: the first tap then opens
+  // without waiting on the network, while the chunk stays off the critical path.
+  useEffect(() => {
+    onIdle(() => {
+      void import("@/components/shared/mobile-nav");
+    });
+  }, []);
 
   return (
     <div className="flex min-h-screen flex-col">
@@ -44,7 +61,7 @@ export function PublicLayout() {
                     end={link.to === "/"}
                     className={({ isActive }) =>
                       cn(
-                        "block rounded-md px-3 py-2 text-sm font-medium transition-colors hover:bg-secondary hover:text-primary",
+                        "block rounded-md px-3 py-2 text-sm font-medium transition-colors hover:bg-secondary hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
                         isActive && "bg-secondary text-primary",
                       )
                     }
@@ -62,49 +79,26 @@ export function PublicLayout() {
               <Link to="/login">Login</Link>
             </Button>
 
-            <Sheet open={open} onOpenChange={setOpen}>
-              <SheetTrigger asChild>
-                <Button
-                  variant="ghost"
-                  size="icon"
-                  className="lg:hidden"
-                  aria-label="Buka menu navigasi"
-                >
-                  <Menu className="h-5 w-5" />
-                </Button>
-              </SheetTrigger>
-              <SheetContent side="right" className="w-72">
-                <SheetHeader>
-                  <SheetTitle className="text-left">Menu</SheetTitle>
-                </SheetHeader>
-                <nav aria-label="Menu seluler" className="mt-6 overflow-y-auto">
-                  <ul className="flex flex-col gap-1">
-                    {PUBLIC_NAV_LINKS.map((link) => (
-                      <li key={link.to}>
-                        <NavLink
-                          to={link.to}
-                          end={link.to === "/"}
-                          onClick={() => setOpen(false)}
-                          className={({ isActive }) =>
-                            cn(
-                              "block rounded-md px-3 py-2 text-sm font-medium transition-colors hover:bg-secondary",
-                              isActive && "bg-secondary text-primary",
-                            )
-                          }
-                        >
-                          {link.label}
-                        </NavLink>
-                      </li>
-                    ))}
-                  </ul>
-                  <Button asChild className="mt-4 w-full">
-                    <Link to="/login" onClick={() => setOpen(false)}>
-                      Login
-                    </Link>
-                  </Button>
-                </nav>
-              </SheetContent>
-            </Sheet>
+            <Button
+              variant="ghost"
+              size="icon"
+              className="lg:hidden"
+              aria-label="Buka menu navigasi"
+              aria-haspopup="dialog"
+              aria-expanded={navOpen}
+              onClick={() => {
+                setNavLoaded(true);
+                setNavOpen(true);
+              }}
+            >
+              <Menu className="h-5 w-5" />
+            </Button>
+
+            {navLoaded ? (
+              <Suspense fallback={null}>
+                <MobileNav open={navOpen} onClose={() => setNavOpen(false)} />
+              </Suspense>
+            ) : null}
           </div>
         </div>
       </header>
@@ -120,11 +114,14 @@ export function PublicLayout() {
             <p className="mt-3 text-sm leading-relaxed opacity-90">{SITE.tagline}</p>
           </div>
           <div>
-            <h2 className="text-sm font-semibold uppercase tracking-wide opacity-80">Tautan</h2>
+            <h2 className="text-sm font-semibold uppercase tracking-wide">Tautan</h2>
             <ul className="mt-3 space-y-2 text-sm">
               {PUBLIC_NAV_LINKS.slice(0, 5).map((link) => (
                 <li key={link.to}>
-                  <Link className="opacity-90 transition-opacity hover:opacity-100" to={link.to}>
+                  <Link
+                    className="rounded-sm opacity-90 transition-opacity hover:opacity-100 focus-visible:outline-none focus-visible:underline"
+                    to={link.to}
+                  >
                     {link.label}
                   </Link>
                 </li>
@@ -132,23 +129,27 @@ export function PublicLayout() {
             </ul>
           </div>
           <div>
-            <h2 className="text-sm font-semibold uppercase tracking-wide opacity-80">Kontak</h2>
+            <h2 className="text-sm font-semibold uppercase tracking-wide">Kontak</h2>
             <address className="mt-3 space-y-1 text-sm not-italic opacity-90">
               <p>{SITE.address}</p>
               <p>
-                <a className="hover:underline" href={`tel:${SITE.phone.replace(/\s/g, "")}`}>
+                <a
+                  className="rounded-sm hover:underline focus-visible:outline-none focus-visible:underline"
+                  href={`tel:${SITE.phone.replace(/\s/g, "")}`}>
                   {SITE.phone}
                 </a>
               </p>
               <p>
-                <a className="hover:underline" href={`mailto:${SITE.email}`}>
+                <a
+                  className="rounded-sm hover:underline focus-visible:outline-none focus-visible:underline"
+                  href={`mailto:${SITE.email}`}>
                   {SITE.email}
                 </a>
               </p>
             </address>
           </div>
           <div>
-            <h2 className="text-sm font-semibold uppercase tracking-wide opacity-80">Program</h2>
+            <h2 className="text-sm font-semibold uppercase tracking-wide">Program</h2>
             <ul className="mt-3 space-y-2 text-sm opacity-90">
               <li>RA — Raudhatul Athfal</li>
               <li>TPA — Taman Pendidikan Al-Qur&apos;an</li>
@@ -158,7 +159,7 @@ export function PublicLayout() {
           </div>
         </div>
         <div className="border-t border-primary-foreground/20">
-          <p className="container py-5 text-center text-xs opacity-80">
+          <p className="container py-5 text-center text-xs">
             &copy; {new Date().getFullYear()} {SITE.name}. Hak cipta dilindungi.
           </p>
         </div>

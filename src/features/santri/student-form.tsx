@@ -82,11 +82,17 @@ export function StudentForm({ open, onOpenChange, student, onSaved }: StudentFor
   }, [open, student, form]);
 
   // Classes are scoped to the chosen academic year so a stale class from another
-  // year cannot be attached.
+  // year cannot be attached. Sorted by unit code, then class name.
   const availableClasses = useMemo(() => {
     const all = options?.classes ?? [];
-    if (!academicYearId) return all;
-    return all.filter((item) => item.academicYearId === academicYearId);
+    const filtered = !academicYearId
+      ? all
+      : all.filter((item) => item.academicYearId === academicYearId);
+    // Sort by unit code, then class name so groups read naturally.
+    return [...filtered].sort((a, b) => {
+      if (a.unitCode !== b.unitCode) return a.unitCode.localeCompare(b.unitCode);
+      return a.name.localeCompare(b.name);
+    });
   }, [options, academicYearId]);
 
   const onSubmit = async (values: StudentFormValues) => {
@@ -267,7 +273,7 @@ export function StudentForm({ open, onOpenChange, student, onSaved }: StudentFor
                     <SelectItem value={NONE}>Tanpa kelas</SelectItem>
                     {availableClasses.map((item) => (
                       <SelectItem key={item.id} value={item.id}>
-                        {item.name}
+                        {item.unitLabel}
                       </SelectItem>
                     ))}
                   </SelectContent>

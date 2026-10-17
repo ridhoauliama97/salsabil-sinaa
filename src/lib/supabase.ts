@@ -1,30 +1,22 @@
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 
-const url = import.meta.env.VITE_SUPABASE_URL;
+import { supabasePublishableKey, supabaseReady, supabaseUrl } from "@/lib/supabase-env";
+
+export { supabaseReady };
 
 /**
- * Supabase renamed the "anon key" to "publishable key", and the dashboard now
- * tells you to set `VITE_SUPABASE_PUBLISHABLE_KEY`. Both names are accepted so
- * following current Supabase docs does not leave the client keyless; the new name
- * wins if both are set.
- */
-const publishableKey =
-  import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY ?? import.meta.env.VITE_SUPABASE_ANON_KEY;
-
-/**
- * False when `.env` has not been filled in yet. Feature code must branch on this
- * so the app still boots (and layouts can be reviewed) without credentials.
- */
-export const supabaseReady = Boolean(url && publishableKey);
-
-/**
+ * The Supabase client itself. Importing this module pulls in
+ * `@supabase/supabase-js` (~55 kB gzipped), so anything on the critical path of
+ * the public site loads it with a dynamic `import()` instead of a static one
+ * (`content-api.ts`, `auth-provider.tsx`). Lazy pages may import it statically.
+ *
  * `Database` is intentionally not wired up yet: it is generated from the
  * Supabase schema (SPEC §6) once the migrations land. Passing it through the
  * client generic makes every future table typed for free.
  */
 export const supabase: SupabaseClient = createClient(
-  url ?? "http://127.0.0.1:54321",
-  publishableKey ?? "missing-anon-key",
+  supabaseUrl,
+  supabasePublishableKey,
   {
     auth: {
       persistSession: true,

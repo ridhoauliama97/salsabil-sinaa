@@ -43,7 +43,7 @@ function SidebarNav({ onNavigate }: { onNavigate?: () => void }) {
                   className={({ isActive }) =>
                     cn(
                       "flex items-center gap-3 rounded-md px-3 py-2 text-sm font-medium transition-colors",
-                      "hover:bg-secondary hover:text-primary",
+                      "hover:bg-secondary hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
                       isActive &&
                         "bg-primary text-primary-foreground hover:bg-primary hover:text-primary-foreground",
                     )
@@ -88,6 +88,13 @@ export function AdminLayout({ onGlobalSearch }: AdminLayoutProps) {
         collapsed ? "lg:grid lg:grid-cols-[4.5rem_1fr]" : "lg:grid lg:grid-cols-[17rem_1fr]",
       )}
     >
+      <a
+        href="#konten-utama"
+        className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-50 focus:rounded-md focus:bg-primary focus:px-4 focus:py-2 focus:text-primary-foreground"
+      >
+        Lewati ke konten utama
+      </a>
+
       {/* Desktop sidebar */}
       <aside
         className={cn(
@@ -102,14 +109,18 @@ export function AdminLayout({ onGlobalSearch }: AdminLayoutProps) {
           )}
         >
           {collapsed ? (
-            <Link to="/admin" aria-label={`${SITE.name} — Dashboard`} className="rounded-md">
+            <Link
+              to="/admin"
+              aria-label={`${SITE.name} — Dashboard`}
+              className="rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            >
               <span className="text-lg font-extrabold text-primary">SS</span>
             </Link>
           ) : (
             <>
               <Link
                 to="/admin"
-                className="flex items-center"
+                className="flex items-center rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                 aria-label={`${SITE.name} — Dashboard`}
               >
                 <span className="text-lg font-extrabold tracking-tight text-primary">
@@ -138,7 +149,7 @@ export function AdminLayout({ onGlobalSearch }: AdminLayoutProps) {
                   title={item.label}
                   className={({ isActive }) =>
                     cn(
-                      "flex h-10 w-10 items-center justify-center rounded-md transition-colors hover:bg-secondary",
+                      "flex h-10 w-10 items-center justify-center rounded-md transition-colors hover:bg-secondary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
                       isActive &&
                         "bg-primary text-primary-foreground hover:bg-primary hover:text-primary-foreground",
                     )
@@ -265,7 +276,7 @@ export function AdminLayout({ onGlobalSearch }: AdminLayoutProps) {
           <Breadcrumbs items={crumbs} />
         </div>
 
-        <main className="flex-1 p-4 lg:p-6">
+        <main id="konten-utama" className="flex-1 p-4 lg:p-6">
           <Outlet />
         </main>
       </div>

@@ -45,6 +45,9 @@ export function CoverField({ value, onChange, folder, disabled }: CoverFieldProp
           <img
             src={value}
             alt="Pratinjau gambar sampul"
+            width={128}
+            height={80}
+            decoding="async"
             className="h-20 w-32 rounded-md border bg-muted/40 object-cover"
           />
           <Button

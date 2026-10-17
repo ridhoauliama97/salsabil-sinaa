@@ -32,7 +32,11 @@ export function Breadcrumbs({ items, className }: BreadcrumbsProps) {
       <BreadcrumbList>
         <BreadcrumbItem>
           <BreadcrumbLink asChild>
-            <Link to="/" aria-label="Beranda">
+            <Link
+              to="/"
+              aria-label="Beranda"
+              className="rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            >
               <Home className="h-3.5 w-3.5" aria-hidden="true" />
             </Link>
           </BreadcrumbLink>
@@ -49,7 +53,12 @@ export function Breadcrumbs({ items, className }: BreadcrumbsProps) {
                   <BreadcrumbPage>{item.label}</BreadcrumbPage>
                 ) : (
                   <BreadcrumbLink asChild>
-                    <Link to={item.to}>{item.label}</Link>
+                    <Link
+                      to={item.to}
+                      className="rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                    >
+                      {item.label}
+                    </Link>
                   </BreadcrumbLink>
                 )}
               </BreadcrumbItem>

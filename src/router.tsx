@@ -1,8 +1,7 @@
 import { createBrowserRouter } from "react-router-dom";
 
-import { AdminLayout } from "@/layouts/admin-layout";
-import { AuthLayout } from "@/layouts/auth-layout";
 import { PublicLayout } from "@/layouts/public-layout";
+import Beranda from "@/pages/beranda";
 import { RoleGuard } from "@/components/auth/role-guard";
 import { ErrorPage } from "@/pages/error-page";
 import { NotFound } from "@/pages/not-found";
@@ -44,8 +43,10 @@ export const router = createBrowserRouter([
     element: <PublicLayout />,
     children: [
       {
+        // The landing route is imported eagerly: it is the first paint on `/`,
+        // and a lazy chunk would add a whole network level to FCP (SPEC §7).
         index: true,
-        lazy: async () => ({ Component: (await import("@/pages/beranda")).default }),
+        element: <Beranda />,
       },
       {
         path: "tentang",
@@ -96,7 +97,7 @@ export const router = createBrowserRouter([
   },
   {
     path: "login",
-    element: <AuthLayout />,
+    lazy: async () => ({ Component: (await import("@/layouts/auth-layout")).AuthLayout }),
     children: [
       {
         index: true,
@@ -117,7 +118,7 @@ export const router = createBrowserRouter([
       },
       {
         path: "admin",
-        element: <AdminLayout />,
+        lazy: async () => ({ Component: (await import("@/layouts/admin-layout")).AdminLayout }),
         children: [
           {
             index: true,
