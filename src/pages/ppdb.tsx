@@ -34,38 +34,32 @@ import { formatTanggal } from "@/lib/format";
 import { useAdmission, usePrograms, useSubmitAdmission } from "@/lib/content-api";
 
 /** The DB stores a display date; keep the input type=date friendly. */
-const ppdbSchema = z
-  .object({
-    fullName: z
-      .string()
-      .trim()
-      .min(1, "Nama lengkap wajib diisi.")
-      .max(80, "Nama lengkap maksimal 80 karakter."),
-    nickname: z.string().trim().max(40, "Nama panggilan maksimal 40 karakter.").optional(),
-    gender: z.enum(["L", "P"], { message: "Pilih jenis kelamin." }),
-    birthPlace: z.string().trim().max(40).optional(),
-    birthDate: z.string().min(1, "Tanggal lahir wajib diisi."),
-    previousSchool: z.string().trim().max(60).optional(),
-    unitId: z.string().min(1, "Pilih unit terlebih dahulu."),
-    guardianName: z
-      .string()
-      .trim()
-      .min(1, "Nama wali wajib diisi.")
-      .max(80, "Nama wali maksimal 80 karakter."),
-    guardianPhone: z
-      .string()
-      .trim()
-      .min(9, "Nomor telepon minimal 9 digit.")
-      .max(16, "Nomor telepon maksimal 16 digit."),
-    guardianEmail: z
-      .string()
-      .trim()
-      .email("Format email belum benar.")
-      .optional()
-      .or(z.literal("")),
-    address: z.string().trim().max(200, "Alamat maksimal 200 karakter.").optional(),
-    notes: z.string().trim().max(200, "Catatan maksimal 200 karakter.").optional(),
-  });
+const ppdbSchema = z.object({
+  fullName: z
+    .string()
+    .trim()
+    .min(1, "Nama lengkap wajib diisi.")
+    .max(80, "Nama lengkap maksimal 80 karakter."),
+  nickname: z.string().trim().max(40, "Nama panggilan maksimal 40 karakter.").optional(),
+  gender: z.enum(["L", "P"], { message: "Pilih jenis kelamin." }),
+  birthPlace: z.string().trim().max(40).optional(),
+  birthDate: z.string().min(1, "Tanggal lahir wajib diisi."),
+  previousSchool: z.string().trim().max(60).optional(),
+  unitId: z.string().min(1, "Pilih unit terlebih dahulu."),
+  guardianName: z
+    .string()
+    .trim()
+    .min(1, "Nama wali wajib diisi.")
+    .max(80, "Nama wali maksimal 80 karakter."),
+  guardianPhone: z
+    .string()
+    .trim()
+    .min(9, "Nomor telepon minimal 9 digit.")
+    .max(16, "Nomor telepon maksimal 16 digit."),
+  guardianEmail: z.string().trim().email("Format email belum benar.").optional().or(z.literal("")),
+  address: z.string().trim().max(200, "Alamat maksimal 200 karakter.").optional(),
+  notes: z.string().trim().max(200, "Catatan maksimal 200 karakter.").optional(),
+});
 
 type PpdbFormValues = z.infer<typeof ppdbSchema>;
 
@@ -110,7 +104,8 @@ function RegistrationForm() {
       unitId: values.unitId,
       guardianName: values.guardianName,
       guardianPhone: values.guardianPhone,
-      guardianEmail: values.guardianEmail && values.guardianEmail.trim() ? values.guardianEmail.trim() : null,
+      guardianEmail:
+        values.guardianEmail && values.guardianEmail.trim() ? values.guardianEmail.trim() : null,
       address: values.address || null,
       notes: values.notes || null,
     });
@@ -129,9 +124,8 @@ function RegistrationForm() {
             <CircleCheckBig className="mx-auto h-10 w-10 text-success" aria-hidden="true" />
             <h3 className="text-lg font-bold">Formulir terkirim</h3>
             <p className="text-sm text-muted-foreground">
-              Simpan nomor pendaftaran{" "}
-              <strong className="font-mono">{submittedNumber}</strong> untuk mengecek status dengan
-              panitia PPDB.
+              Simpan nomor pendaftaran <strong className="font-mono">{submittedNumber}</strong>{" "}
+              untuk mengecek status dengan panitia PPDB.
             </p>
             <Button variant="outline" size="sm" onClick={() => setSubmittedNumber(null)}>
               Daftar lagi
@@ -140,7 +134,12 @@ function RegistrationForm() {
         ) : (
           <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4" noValidate>
             <div className="grid gap-4 sm:grid-cols-2">
-              <FormField label="Nama Lengkap" htmlFor="ppdb-full-name" error={errors.fullName?.message} required>
+              <FormField
+                label="Nama Lengkap"
+                htmlFor="ppdb-full-name"
+                error={errors.fullName?.message}
+                required
+              >
                 <Input
                   {...fieldA11y("ppdb-full-name", undefined, errors.fullName?.message)}
                   {...form.register("fullName")}
@@ -148,7 +147,11 @@ function RegistrationForm() {
                   placeholder="Nama lengkap putra/putri Anda"
                 />
               </FormField>
-              <FormField label="Nama Panggilan" htmlFor="ppdb-nickname" error={errors.nickname?.message}>
+              <FormField
+                label="Nama Panggilan"
+                htmlFor="ppdb-nickname"
+                error={errors.nickname?.message}
+              >
                 <Input
                   {...fieldA11y("ppdb-nickname", undefined, errors.nickname?.message)}
                   {...form.register("nickname")}
@@ -159,11 +162,18 @@ function RegistrationForm() {
             </div>
 
             <div className="grid gap-4 sm:grid-cols-3">
-              <FormField label="Jenis Kelamin" htmlFor="ppdb-gender" error={errors.gender?.message} required>
+              <FormField
+                label="Jenis Kelamin"
+                htmlFor="ppdb-gender"
+                error={errors.gender?.message}
+                required
+              >
                 <Select
                   value={form.watch("gender")}
                   onValueChange={(value) =>
-                    form.setValue("gender", value as PpdbFormValues["gender"], { shouldDirty: true })
+                    form.setValue("gender", value as PpdbFormValues["gender"], {
+                      shouldDirty: true,
+                    })
                   }
                   disabled={busy}
                 >
@@ -176,7 +186,11 @@ function RegistrationForm() {
                   </SelectContent>
                 </Select>
               </FormField>
-              <FormField label="Tempat Lahir" htmlFor="ppdb-birth-place" error={errors.birthPlace?.message}>
+              <FormField
+                label="Tempat Lahir"
+                htmlFor="ppdb-birth-place"
+                error={errors.birthPlace?.message}
+              >
                 <Input
                   {...fieldA11y("ppdb-birth-place", undefined, errors.birthPlace?.message)}
                   {...form.register("birthPlace")}
@@ -184,7 +198,12 @@ function RegistrationForm() {
                   placeholder="Contoh: Bandung"
                 />
               </FormField>
-              <FormField label="Tanggal Lahir" htmlFor="ppdb-birth-date" error={errors.birthDate?.message} required>
+              <FormField
+                label="Tanggal Lahir"
+                htmlFor="ppdb-birth-date"
+                error={errors.birthDate?.message}
+                required
+              >
                 <Input
                   {...fieldA11y("ppdb-birth-date", undefined, errors.birthDate?.message)}
                   {...form.register("birthDate")}
@@ -195,7 +214,11 @@ function RegistrationForm() {
             </div>
 
             <div className="grid gap-4 sm:grid-cols-2">
-              <FormField label="Sekolah Sebelumnya" htmlFor="ppdb-previous-school" error={errors.previousSchool?.message}>
+              <FormField
+                label="Sekolah Sebelumnya"
+                htmlFor="ppdb-previous-school"
+                error={errors.previousSchool?.message}
+              >
                 <Input
                   {...fieldA11y("ppdb-previous-school", undefined, errors.previousSchool?.message)}
                   {...form.register("previousSchool")}
@@ -203,7 +226,12 @@ function RegistrationForm() {
                   placeholder="TK/SD/SMP asal (kosongkan bila belum sekolah)"
                 />
               </FormField>
-              <FormField label="Unit yang Dituju" htmlFor="ppdb-unit" error={errors.unitId?.message} required>
+              <FormField
+                label="Unit yang Dituju"
+                htmlFor="ppdb-unit"
+                error={errors.unitId?.message}
+                required
+              >
                 <Select
                   value={form.watch("unitId") || NONE}
                   onValueChange={(value) =>
@@ -227,7 +255,12 @@ function RegistrationForm() {
             </div>
 
             <div className="grid gap-4 sm:grid-cols-3">
-              <FormField label="Nama Wali" htmlFor="ppdb-guardian-name" error={errors.guardianName?.message} required>
+              <FormField
+                label="Nama Wali"
+                htmlFor="ppdb-guardian-name"
+                error={errors.guardianName?.message}
+                required
+              >
                 <Input
                   {...fieldA11y("ppdb-guardian-name", undefined, errors.guardianName?.message)}
                   {...form.register("guardianName")}
@@ -235,7 +268,12 @@ function RegistrationForm() {
                   placeholder="Nama ayah/ibu/wali"
                 />
               </FormField>
-              <FormField label="Telepon Wali" htmlFor="ppdb-guardian-phone" error={errors.guardianPhone?.message} required>
+              <FormField
+                label="Telepon Wali"
+                htmlFor="ppdb-guardian-phone"
+                error={errors.guardianPhone?.message}
+                required
+              >
                 <Input
                   {...fieldA11y("ppdb-guardian-phone", undefined, errors.guardianPhone?.message)}
                   {...form.register("guardianPhone")}
@@ -244,7 +282,11 @@ function RegistrationForm() {
                   placeholder="08xx…"
                 />
               </FormField>
-              <FormField label="Email Wali" htmlFor="ppdb-guardian-email" error={errors.guardianEmail?.message}>
+              <FormField
+                label="Email Wali"
+                htmlFor="ppdb-guardian-email"
+                error={errors.guardianEmail?.message}
+              >
                 <Input
                   {...fieldA11y("ppdb-guardian-email", undefined, errors.guardianEmail?.message)}
                   {...form.register("guardianEmail")}
@@ -294,8 +336,8 @@ function RegistrationForm() {
 export default function Ppdb() {
   const { data: info, isLoading } = useAdmission();
 
-  const faq = Array.isArray(info?.faq) ? info?.faq ?? [] : [];
-  const flow = Array.isArray(info?.flow) ? info?.flow ?? [] : [];
+  const faq = Array.isArray(info?.faq) ? (info?.faq ?? []) : [];
+  const flow = Array.isArray(info?.flow) ? (info?.flow ?? []) : [];
 
   return (
     <div className="space-y-10 pb-4">
@@ -316,7 +358,9 @@ export default function Ppdb() {
               <CalendarDays className="h-4 w-4" aria-hidden="true" />
               Pendaftaran tahun ajaran {info.academicYear}
             </div>
-            <p className="text-primary-foreground/85">Dibuka sampai {formatTanggal(info.openUntil)}</p>
+            <p className="text-primary-foreground/85">
+              Dibuka sampai {formatTanggal(info.openUntil)}
+            </p>
           </div>
         ) : null}
       </PublicPageHero>
@@ -324,7 +368,10 @@ export default function Ppdb() {
       {/* Pendaftaran */}
       <section className="container grid gap-8 py-2 lg:grid-cols-[3fr_2fr] lg:items-start">
         <div className="space-y-6">
-          <SectionTitle eyebrow="Formulir Online" description="Isi sekali, kirim; nomor pendaftaran muncul setelahnya.">
+          <SectionTitle
+            eyebrow="Formulir Online"
+            description="Isi sekali, kirim; nomor pendaftaran muncul setelahnya."
+          >
             Formulir Pendaftaran
           </SectionTitle>
           <RegistrationForm />
@@ -344,7 +391,10 @@ export default function Ppdb() {
                 <ul className="space-y-2">
                   {(info?.requirements ?? []).map((item) => (
                     <li key={item} className="flex items-start gap-2 text-sm">
-                      <CircleCheckBig className="mt-0.5 h-4 w-4 shrink-0 text-success" aria-hidden="true" />
+                      <CircleCheckBig
+                        className="mt-0.5 h-4 w-4 shrink-0 text-success"
+                        aria-hidden="true"
+                      />
                       {item}
                     </li>
                   ))}
@@ -366,7 +416,9 @@ export default function Ppdb() {
                 <ol className="space-y-2">
                   {(info?.documents ?? []).map((item, index) => (
                     <li key={item} className="flex items-center gap-2 text-sm">
-                      <span className="tabular-nums text-xs text-muted-foreground">{index + 1}.</span>
+                      <span className="tabular-nums text-xs text-muted-foreground">
+                        {index + 1}.
+                      </span>
                       {item}
                     </li>
                   ))}

@@ -24,17 +24,14 @@ export const lessonSchema = z
       .trim()
       .min(1, "Judul pelajaran wajib diisi.")
       .max(120, "Judul pelajaran maksimal 120 karakter."),
-    iqra_level: z
-      .string()
-      .trim()
-      .max(20, "Level Iqra maksimal 20 karakter.")
-      .optional(),
+    iqra_level: z.string().trim().max(20, "Level Iqra maksimal 20 karakter.").optional(),
     jilid_level: z
       .string()
       .refine(
         // Blank is legal: the field is optional, and clearing a text input
         // hands back "" (not undefined) — only an invalid non-blank value fails.
-        (value) => value === "" || (/^\d+$/.test(value) && Number(value) >= 1 && Number(value) <= 6),
+        (value) =>
+          value === "" || (/^\d+$/.test(value) && Number(value) >= 1 && Number(value) <= 6),
         { message: "Jilid harus antara 1 dan 6." },
       )
       .optional(),
@@ -43,13 +40,10 @@ export const lessonSchema = z
     status: z.enum(["mulai", "selesai", "belum"]),
     notes: z.string().trim().max(300, "Catatan maksimal 300 karakter.").optional(),
   })
-  .refine(
-    (values) => Boolean(values.iqra_level?.trim()) || values.jilid_level !== undefined,
-    {
-      message: "Isi level Iqra atau Jilid agar posisi Santri tercatat.",
-      path: ["iqra_level"],
-    },
-  );
+  .refine((values) => Boolean(values.iqra_level?.trim()) || values.jilid_level !== undefined, {
+    message: "Isi level Iqra atau Jilid agar posisi Santri tercatat.",
+    path: ["iqra_level"],
+  });
 
 export type LessonFormValues = z.infer<typeof lessonSchema>;
 

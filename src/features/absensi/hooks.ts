@@ -16,10 +16,18 @@ export const absensiKeys = {
   options: ["absensi", "options"] as const,
   subjects: (params: { kind: "santri" | "ustadz"; classId?: string; halaqahId?: string }) =>
     ["absensi", "subjects", params] as const,
-  existing: (params: { date: string; kind: "santri" | "ustadz"; classId?: string; halaqahId?: string }) =>
-    ["absensi", "existing", params] as const,
-  recap: (params: { month: string; kind: "santri" | "ustadz"; classId?: string; halaqahId?: string }) =>
-    ["absensi", "recap", params] as const,
+  existing: (params: {
+    date: string;
+    kind: "santri" | "ustadz";
+    classId?: string;
+    halaqahId?: string;
+  }) => ["absensi", "existing", params] as const,
+  recap: (params: {
+    month: string;
+    kind: "santri" | "ustadz";
+    classId?: string;
+    halaqahId?: string;
+  }) => ["absensi", "recap", params] as const,
 };
 
 /** Paginated attendance list for one day. Previous data avoids a table flash. */
@@ -94,7 +102,11 @@ export function useSaveAttendanceBatch() {
       kind: "santri" | "ustadz";
       classId?: string;
       halaqahId?: string;
-      entries: { subjectId: string; status: "hadir" | "izin" | "sakit" | "alpha"; notes?: string | null }[];
+      entries: {
+        subjectId: string;
+        status: "hadir" | "izin" | "sakit" | "alpha";
+        notes?: string | null;
+      }[];
     }) => saveAttendanceBatch(params),
     onSuccess: invalidate,
   });

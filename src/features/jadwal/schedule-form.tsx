@@ -24,7 +24,11 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import type { ScheduleRow } from "@/features/jadwal/api";
-import { useCreateSchedule, useScheduleFormOptions, useUpdateSchedule } from "@/features/jadwal/hooks";
+import {
+  useCreateSchedule,
+  useScheduleFormOptions,
+  useUpdateSchedule,
+} from "@/features/jadwal/hooks";
 import {
   DAY_LABELS,
   SCHEDULE_FORM_DEFAULTS,
@@ -123,10 +127,17 @@ export function ScheduleForm({ open, onOpenChange, schedule, onSaved }: Schedule
           </FormField>
 
           <div className="grid gap-4 sm:grid-cols-2">
-            <FormField label="Hari" htmlFor="schedule-day_of_week" error={errors.day_of_week?.message} required>
+            <FormField
+              label="Hari"
+              htmlFor="schedule-day_of_week"
+              error={errors.day_of_week?.message}
+              required
+            >
               <Select
                 value={form.watch("day_of_week")}
-                onValueChange={(value) => form.setValue("day_of_week", value, { shouldDirty: true })}
+                onValueChange={(value) =>
+                  form.setValue("day_of_week", value, { shouldDirty: true })
+                }
                 disabled={busy}
               >
                 <SelectTrigger id="schedule-day_of_week">
@@ -173,7 +184,12 @@ export function ScheduleForm({ open, onOpenChange, schedule, onSaved }: Schedule
           </div>
 
           <div className="grid gap-4 sm:grid-cols-2">
-            <FormField label="Jam Mulai" htmlFor="schedule-start_time" error={errors.start_time?.message} required>
+            <FormField
+              label="Jam Mulai"
+              htmlFor="schedule-start_time"
+              error={errors.start_time?.message}
+              required
+            >
               <Input
                 {...fieldA11y("schedule-start_time", undefined, errors.start_time?.message)}
                 {...form.register("start_time")}
@@ -181,7 +197,12 @@ export function ScheduleForm({ open, onOpenChange, schedule, onSaved }: Schedule
                 type="time"
               />
             </FormField>
-            <FormField label="Jam Selesai" htmlFor="schedule-end_time" error={errors.end_time?.message} required>
+            <FormField
+              label="Jam Selesai"
+              htmlFor="schedule-end_time"
+              error={errors.end_time?.message}
+              required
+            >
               <Input
                 {...fieldA11y("schedule-end_time", undefined, errors.end_time?.message)}
                 {...form.register("end_time")}
@@ -243,7 +264,11 @@ export function ScheduleForm({ open, onOpenChange, schedule, onSaved }: Schedule
           </div>
 
           <div className="grid gap-4 sm:grid-cols-2">
-            <FormField label="Halaqah" htmlFor="schedule-halaqah_id" error={errors.halaqah_id?.message}>
+            <FormField
+              label="Halaqah"
+              htmlFor="schedule-halaqah_id"
+              error={errors.halaqah_id?.message}
+            >
               <Select
                 value={form.watch("halaqah_id") || NONE}
                 onValueChange={(value) =>
@@ -265,7 +290,11 @@ export function ScheduleForm({ open, onOpenChange, schedule, onSaved }: Schedule
               </Select>
             </FormField>
 
-            <FormField label="Guru / Musyrif" htmlFor="schedule-teacher_id" error={errors.teacher_id?.message}>
+            <FormField
+              label="Guru / Musyrif"
+              htmlFor="schedule-teacher_id"
+              error={errors.teacher_id?.message}
+            >
               <Select
                 value={form.watch("teacher_id") || NONE}
                 onValueChange={(value) =>

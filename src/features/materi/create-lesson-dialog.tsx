@@ -160,11 +160,7 @@ export function CreateLessonDialog({ open, onOpenChange, onSaved }: CreateLesson
               hint="Contoh: Iqra 3"
             >
               <Input
-                {...fieldA11y(
-                  "new-iqra_level",
-                  "Contoh: Iqra 3",
-                  errors.iqra_level?.message,
-                )}
+                {...fieldA11y("new-iqra_level", "Contoh: Iqra 3", errors.iqra_level?.message)}
                 {...form.register("iqra_level")}
                 disabled={busy}
                 placeholder="Iqra 3"
@@ -233,11 +229,7 @@ export function CreateLessonDialog({ open, onOpenChange, onSaved }: CreateLesson
             </FormField>
           </div>
 
-          <FormField
-            label="Guru"
-            htmlFor="new-lesson_teacher"
-            error={errors.teacher_id?.message}
-          >
+          <FormField label="Guru" htmlFor="new-lesson_teacher" error={errors.teacher_id?.message}>
             <Select
               value={form.watch("teacher_id") || NONE}
               onValueChange={(value) =>

@@ -77,11 +77,7 @@ export default function Beranda() {
 
   return (
     <div className="space-y-16 sm:space-y-20">
-      <Seo
-        title="Beranda — Salsabil Sinaa"
-        description={SITE.tagline}
-        path="/"
-      />
+      <Seo title="Beranda — Salsabil Sinaa" description={SITE.tagline} path="/" />
 
       {/* Hero */}
       <section className="relative overflow-hidden bg-primary text-primary-foreground">
@@ -186,39 +182,41 @@ export default function Beranda() {
           Kegiatan Unggulan
         </SectionTitle>
         <div className="grid gap-4 sm:grid-cols-3">
-          {(activities ?? Array.from({ length: 3 }, () => null)).slice(0, 3).map((activity, index) =>
-            activity ? (
-              <Link
-                key={activity.id}
-                to={`/kegiatan/${activity.slug}`}
-                className="group overflow-hidden rounded-xl border bg-card transition-shadow hover:shadow-md"
-              >
-                <div className="relative">
-                  <img
-                    src={activity.cover ?? ""}
-                    alt=""
-                    loading="lazy"
-                    width={1200}
-                    height={800}
-                    className="aspect-[3/2] w-full object-cover"
-                  />
-                  <span className="absolute left-3 top-3">
-                    <StatusBadge category="activity" value={activity.category} />
-                  </span>
-                </div>
-                <CardContent className="space-y-2 p-5">
-                  <h3 className="font-bold group-hover:text-primary">{activity.title}</h3>
-                  <p className="line-clamp-2 text-sm text-muted-foreground">{activity.excerpt}</p>
-                  <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
-                    <CalendarDays className="h-3.5 w-3.5" aria-hidden="true" />
-                    {activity.schedule}
-                  </p>
-                </CardContent>
-              </Link>
-            ) : (
-              <Skeleton key={`skeleton-activity-${index}`} className="h-64" />
-            ),
-          )}
+          {(activities ?? Array.from({ length: 3 }, () => null))
+            .slice(0, 3)
+            .map((activity, index) =>
+              activity ? (
+                <Link
+                  key={activity.id}
+                  to={`/kegiatan/${activity.slug}`}
+                  className="group overflow-hidden rounded-xl border bg-card transition-shadow hover:shadow-md"
+                >
+                  <div className="relative">
+                    <img
+                      src={activity.cover ?? ""}
+                      alt=""
+                      loading="lazy"
+                      width={1200}
+                      height={800}
+                      className="aspect-[3/2] w-full object-cover"
+                    />
+                    <span className="absolute left-3 top-3">
+                      <StatusBadge category="activity" value={activity.category} />
+                    </span>
+                  </div>
+                  <CardContent className="space-y-2 p-5">
+                    <h3 className="font-bold group-hover:text-primary">{activity.title}</h3>
+                    <p className="line-clamp-2 text-sm text-muted-foreground">{activity.excerpt}</p>
+                    <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
+                      <CalendarDays className="h-3.5 w-3.5" aria-hidden="true" />
+                      {activity.schedule}
+                    </p>
+                  </CardContent>
+                </Link>
+              ) : (
+                <Skeleton key={`skeleton-activity-${index}`} className="h-64" />
+              ),
+            )}
         </div>
         <div>
           <Button asChild variant="outline" size="sm">

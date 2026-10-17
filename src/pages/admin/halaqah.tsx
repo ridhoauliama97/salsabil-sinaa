@@ -21,7 +21,12 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { HalaqahForm } from "@/features/halaqah/halaqah-form";
 import { CreateHalaqahDialog } from "@/features/halaqah/create-halaqah-dialog";
 import { HalaqahDetail } from "@/features/halaqah/halaqah-detail";
-import { useDeleteHalaqah, useHalaqah, useHalaqahFormOptions, useUpdateHalaqah } from "@/features/halaqah/hooks";
+import {
+  useDeleteHalaqah,
+  useHalaqah,
+  useHalaqahFormOptions,
+  useUpdateHalaqah,
+} from "@/features/halaqah/hooks";
 import type { HalaqahRow } from "@/features/halaqah/api";
 import { exportCsv } from "@/lib/csv";
 
@@ -200,9 +205,7 @@ export default function Halaqah() {
                 });
               }
             }}
-            aria-label={
-              row.is_active ? `Nonaktifkan ${row.name}` : `Aktifkan ${row.name}`
-            }
+            aria-label={row.is_active ? `Nonaktifkan ${row.name}` : `Aktifkan ${row.name}`}
             title={row.is_active ? "Nonaktifkan" : "Aktifkan"}
           >
             <Power className="h-3.5 w-3.5" aria-hidden="true" />

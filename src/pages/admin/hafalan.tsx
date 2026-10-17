@@ -23,7 +23,12 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { CreateSetoranDialog } from "@/features/hafalan/create-setoran-dialog";
 import { SetoranForm } from "@/features/hafalan/setoran-form";
 import { StudentProgress } from "@/features/hafalan/student-progress";
-import { useDeleteSetoran, useHalaqahRecap, useSetoran, useSetoranFormOptions } from "@/features/hafalan/hooks";
+import {
+  useDeleteSetoran,
+  useHalaqahRecap,
+  useSetoran,
+  useSetoranFormOptions,
+} from "@/features/hafalan/hooks";
 import type { HalaqahRecapRow, SetoranRow } from "@/features/hafalan/api";
 import { exportCsv } from "@/lib/csv";
 import {
@@ -160,7 +165,11 @@ function SetoranTab() {
           { header: "Ayat", value: (row: SetoranRow) => `${row.from_ayah}-${row.to_ayah}` },
           { header: "Juz", value: (row: SetoranRow) => row.juz ?? "" },
           { header: "Jenis", value: (row: SetoranRow) => MEMORIZATION_TYPE_LABELS[row.type] },
-          { header: "Kualitas", value: (row: SetoranRow) => (row.quality ? MEMORIZATION_QUALITY_LABELS[row.quality] : "") },
+          {
+            header: "Kualitas",
+            value: (row: SetoranRow) =>
+              row.quality ? MEMORIZATION_QUALITY_LABELS[row.quality] : "",
+          },
           { header: "Catatan", value: (row: SetoranRow) => row.notes ?? "" },
         ],
         rows,
@@ -222,7 +231,11 @@ function SetoranTab() {
       header: "Kualitas",
       sortValue: (row) => row.quality ?? "",
       cell: (row) =>
-        row.quality ? <StatusBadge category="quality" value={row.quality} /> : <span className="text-muted-foreground">-</span>,
+        row.quality ? (
+          <StatusBadge category="quality" value={row.quality} />
+        ) : (
+          <span className="text-muted-foreground">-</span>
+        ),
       align: "center",
     },
     {
@@ -263,7 +276,10 @@ function SetoranTab() {
             <Label htmlFor="filter-halaqah" className="text-xs text-muted-foreground">
               Halaqah
             </Label>
-            <Select value={halaqahId} onValueChange={(value) => resetToFirstPage(setHalaqahId)(value)}>
+            <Select
+              value={halaqahId}
+              onValueChange={(value) => resetToFirstPage(setHalaqahId)(value)}
+            >
               <SelectTrigger id="filter-halaqah" className="mt-1 w-full sm:w-44">
                 <SelectValue />
               </SelectTrigger>
@@ -286,20 +302,22 @@ function SetoranTab() {
             </Label>
             <Select
               value={type}
-              onValueChange={(value) => resetToFirstPage(setType)(value as MemorizationType | "all")}
+              onValueChange={(value) =>
+                resetToFirstPage(setType)(value as MemorizationType | "all")
+              }
             >
               <SelectTrigger id="filter-type" className="mt-1 w-full">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
                 <SelectItem value="all">Semua jenis</SelectItem>
-                {(
-                  Object.entries(MEMORIZATION_TYPE_LABELS) as [MemorizationType, string][]
-                ).map(([value, label]) => (
-                  <SelectItem key={value} value={value}>
-                    {label}
-                  </SelectItem>
-                ))}
+                {(Object.entries(MEMORIZATION_TYPE_LABELS) as [MemorizationType, string][]).map(
+                  ([value, label]) => (
+                    <SelectItem key={value} value={value}>
+                      {label}
+                    </SelectItem>
+                  ),
+                )}
               </SelectContent>
             </Select>
           </div>
@@ -515,7 +533,9 @@ function ProgresTab() {
 
 function RekapTab() {
   const now = new Date();
-  const [month, setMonth] = useState(`${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}`);
+  const [month, setMonth] = useState(
+    `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}`,
+  );
   const [halaqahId, setHalaqahId] = useState<string>(ALL);
 
   const { data, isLoading, isError, error, refetch } = useHalaqahRecap(
@@ -524,8 +544,7 @@ function RekapTab() {
   );
 
   const halaqahs = useMemo(
-    () =>
-      (data ?? []).map((row) => ({ id: row.halaqahId, name: row.halaqahName })),
+    () => (data ?? []).map((row) => ({ id: row.halaqahId, name: row.halaqahName })),
     [data],
   );
 
@@ -560,9 +579,25 @@ function RekapTab() {
   };
 
   const columns: DataTableColumn<HalaqahRecapRow>[] = [
-    { id: "halaqah", header: "Halaqah", cell: (row) => <span className="font-medium">{row.halaqahName}</span> },
-    { id: "santri", header: "Santri Setoran", cell: (row) => row.activeStudents, align: "center", className: "w-24" },
-    { id: "total", header: "Total", cell: (row) => <span className="font-semibold">{row.total}</span>, align: "center", className: "w-20" },
+    {
+      id: "halaqah",
+      header: "Halaqah",
+      cell: (row) => <span className="font-medium">{row.halaqahName}</span>,
+    },
+    {
+      id: "santri",
+      header: "Santri Setoran",
+      cell: (row) => row.activeStudents,
+      align: "center",
+      className: "w-24",
+    },
+    {
+      id: "total",
+      header: "Total",
+      cell: (row) => <span className="font-semibold">{row.total}</span>,
+      align: "center",
+      className: "w-20",
+    },
     { id: "ziyadah", header: "Ziyadah", cell: (row) => row.ziyadah, align: "center" },
     { id: "murojaah", header: "Murojaah", cell: (row) => row.murojaah, align: "center" },
     { id: "tilawah", header: "Tilawah", cell: (row) => row.tilawah, align: "center" },

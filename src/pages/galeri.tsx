@@ -16,13 +16,7 @@ const TONE_CLASS: Record<number, string> = {
   3: "saturate-[1.1]",
 };
 
-function GalleryTile({
-  item,
-  onOpen,
-}: {
-  item: GalleryItem;
-  onOpen: (item: GalleryItem) => void;
-}) {
+function GalleryTile({ item, onOpen }: { item: GalleryItem; onOpen: (item: GalleryItem) => void }) {
   return (
     <button
       type="button"
@@ -108,9 +102,7 @@ export default function Galeri() {
               className="w-full rounded-lg border object-contain"
             />
           ) : null}
-          {open?.caption ? (
-            <p className="text-sm text-muted-foreground">{open.caption}</p>
-          ) : null}
+          {open?.caption ? <p className="text-sm text-muted-foreground">{open.caption}</p> : null}
         </DialogContent>
       </Dialog>
     </div>

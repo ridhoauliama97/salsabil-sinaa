@@ -1,16 +1,7 @@
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
-import {
-  CircleCheckBig,
-  Clock,
-  Home,
-  Loader2,
-  Mail,
-  Phone,
-  Send,
-  Smartphone,
-} from "lucide-react";
+import { CircleCheckBig, Clock, Home, Loader2, Mail, Phone, Send, Smartphone } from "lucide-react";
 import { toast } from "sonner";
 
 import { PublicPageHero } from "@/components/shared/public-page-hero";
@@ -26,23 +17,11 @@ import { fieldA11y } from "@/lib/form";
 import { useSchoolSettings, useSubmitContactMessage } from "@/lib/content-api";
 
 const contactSchema = z.object({
-  name: z
-    .string()
-    .trim()
-    .min(1, "Nama wajib diisi.")
-    .max(80, "Nama maksimal 80 karakter."),
+  name: z.string().trim().min(1, "Nama wajib diisi.").max(80, "Nama maksimal 80 karakter."),
   email: z.string().trim().email("Format email belum benar."),
-  phone: z
-    .string()
-    .trim()
-    .max(16, "Nomor maksimal 16 digit.")
-    .optional(),
+  phone: z.string().trim().max(16, "Nomor maksimal 16 digit.").optional(),
   subject: z.string().trim().max(80, "Subjek maksimal 80 karakter.").optional(),
-  message: z
-    .string()
-    .trim()
-    .min(1, "Pesan wajib diisi.")
-    .max(500, "Pesan maksimal 500 karakter."),
+  message: z.string().trim().min(1, "Pesan wajib diisi.").max(500, "Pesan maksimal 500 karakter."),
 });
 
 type ContactFormValues = z.infer<typeof contactSchema>;

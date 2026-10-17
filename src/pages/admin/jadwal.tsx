@@ -270,7 +270,13 @@ function ScheduleCard({
       <div className="flex items-start justify-between gap-1">
         <p className="text-xs font-semibold leading-tight">{schedule.title}</p>
         <div className="flex shrink-0 gap-0.5 opacity-0 transition-opacity group-hover:opacity-100">
-          <Button variant="ghost" size="icon" className="h-6 w-6" onClick={onEdit} aria-label={`Ubah ${schedule.title}`}>
+          <Button
+            variant="ghost"
+            size="icon"
+            className="h-6 w-6"
+            onClick={onEdit}
+            aria-label={`Ubah ${schedule.title}`}
+          >
             <Pencil className="h-3 w-3" />
           </Button>
           <Button

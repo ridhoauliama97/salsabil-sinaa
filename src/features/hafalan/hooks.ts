@@ -22,7 +22,8 @@ export const hafalanKeys = {
   surahs: ["hafalan", "surahs"] as const,
   options: ["hafalan", "options"] as const,
   progress: (studentId: string) => ["hafalan", "progress", studentId] as const,
-  recap: (month: string, halaqahId?: string) => ["hafalan", "recap", month, halaqahId ?? ""] as const,
+  recap: (month: string, halaqahId?: string) =>
+    ["hafalan", "recap", month, halaqahId ?? ""] as const,
 };
 
 /** Paginated setoran list; previous page data avoids a table flash. */
@@ -102,8 +103,14 @@ export function useDeleteSetoran() {
 export function useCreateTarget() {
   const invalidate = useInvalidateHafalan();
   return useMutation({
-    mutationFn: (input: { student_id: string; target_juz: number; target_ayat?: number | null; start_date?: string | null; due_date?: string | null; notes?: string | null }) =>
-      createTarget(input),
+    mutationFn: (input: {
+      student_id: string;
+      target_juz: number;
+      target_ayat?: number | null;
+      start_date?: string | null;
+      due_date?: string | null;
+      notes?: string | null;
+    }) => createTarget(input),
     onSuccess: invalidate,
   });
 }
@@ -111,8 +118,19 @@ export function useCreateTarget() {
 export function useUpdateTarget() {
   const invalidate = useInvalidateHafalan();
   return useMutation({
-    mutationFn: ({ id, input }: { id: string; input: { target_juz: number; target_ayat?: number | null; start_date?: string | null; due_date?: string | null; notes?: string | null } }) =>
-      updateTarget(id, input),
+    mutationFn: ({
+      id,
+      input,
+    }: {
+      id: string;
+      input: {
+        target_juz: number;
+        target_ayat?: number | null;
+        start_date?: string | null;
+        due_date?: string | null;
+        notes?: string | null;
+      };
+    }) => updateTarget(id, input),
     onSuccess: invalidate,
   });
 }

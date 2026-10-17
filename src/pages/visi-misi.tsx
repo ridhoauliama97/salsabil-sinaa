@@ -55,25 +55,23 @@ export default function VisiMisi() {
           Misi
         </SectionTitle>
         <ol className="grid gap-3 sm:grid-cols-2">
-          {(isLoading ? Array.from({ length: 5 }, () => null) : (v?.mission ?? [])).map((item, index) =>
-            item ? (
-              <li
-                key={item}
-                className="flex items-start gap-3 rounded-lg border bg-card p-4"
-              >
-                <span
-                  className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-primary/10 text-xs font-bold text-primary"
-                  aria-hidden="true"
-                >
-                  {index + 1}
-                </span>
-                <p className="text-sm leading-relaxed">{item}</p>
-              </li>
-            ) : (
-              <li key={`skeleton-mission-${index}`}>
-                <Skeleton className="h-14 w-full" />
-              </li>
-            ),
+          {(isLoading ? Array.from({ length: 5 }, () => null) : (v?.mission ?? [])).map(
+            (item, index) =>
+              item ? (
+                <li key={item} className="flex items-start gap-3 rounded-lg border bg-card p-4">
+                  <span
+                    className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-primary/10 text-xs font-bold text-primary"
+                    aria-hidden="true"
+                  >
+                    {index + 1}
+                  </span>
+                  <p className="text-sm leading-relaxed">{item}</p>
+                </li>
+              ) : (
+                <li key={`skeleton-mission-${index}`}>
+                  <Skeleton className="h-14 w-full" />
+                </li>
+              ),
           )}
         </ol>
       </section>
@@ -84,17 +82,18 @@ export default function VisiMisi() {
           Tujuan
         </SectionTitle>
         <ul className="grid gap-3 sm:grid-cols-2">
-          {(isLoading ? Array.from({ length: 5 }, () => null) : (v?.objectives ?? [])).map((item, index) =>
-            item ? (
-              <li key={item} className="flex items-start gap-3 p-3">
-                <Compass className="mt-0.5 h-4 w-4 shrink-0 text-primary" aria-hidden="true" />
-                <p className="text-sm">{item}</p>
-              </li>
-            ) : (
-              <li key={`skeleton-objective-${index}`}>
-                <Skeleton className="h-10 w-full" />
-              </li>
-            ),
+          {(isLoading ? Array.from({ length: 5 }, () => null) : (v?.objectives ?? [])).map(
+            (item, index) =>
+              item ? (
+                <li key={item} className="flex items-start gap-3 p-3">
+                  <Compass className="mt-0.5 h-4 w-4 shrink-0 text-primary" aria-hidden="true" />
+                  <p className="text-sm">{item}</p>
+                </li>
+              ) : (
+                <li key={`skeleton-objective-${index}`}>
+                  <Skeleton className="h-10 w-full" />
+                </li>
+              ),
           )}
         </ul>
       </section>
@@ -105,20 +104,21 @@ export default function VisiMisi() {
           Nilai
         </SectionTitle>
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {(isLoading || values.length === 0 ? Array.from({ length: 5 }, () => null) : values).map((entry, index) =>
-            entry ? (
-              <Card key={entry.title}>
-                <CardContent className="space-y-2 p-5">
-                  <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-accent/15 text-accent-foreground">
-                    <Flag className="h-5 w-5" aria-hidden="true" />
-                  </div>
-                  <p className="font-bold">{entry.title}</p>
-                  <p className="text-sm text-muted-foreground">{entry.description}</p>
-                </CardContent>
-              </Card>
-            ) : (
-              <Skeleton key={`skeleton-value-${index}`} className="h-32" />
-            ),
+          {(isLoading || values.length === 0 ? Array.from({ length: 5 }, () => null) : values).map(
+            (entry, index) =>
+              entry ? (
+                <Card key={entry.title}>
+                  <CardContent className="space-y-2 p-5">
+                    <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-accent/15 text-accent-foreground">
+                      <Flag className="h-5 w-5" aria-hidden="true" />
+                    </div>
+                    <p className="font-bold">{entry.title}</p>
+                    <p className="text-sm text-muted-foreground">{entry.description}</p>
+                  </CardContent>
+                </Card>
+              ) : (
+                <Skeleton key={`skeleton-value-${index}`} className="h-32" />
+              ),
           )}
         </div>
       </section>

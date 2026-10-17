@@ -232,7 +232,6 @@ export function TeacherForm({ open, onOpenChange, teacher, onSaved }: TeacherFor
                 rows={3}
               />
             </FormField>
-
           </section>
 
           <DialogFooter>

@@ -33,7 +33,8 @@ export default function BeritaDetail() {
       <div className="container space-y-4 py-16 text-center">
         <h1 className="text-2xl font-bold">Berita tidak ditemukan</h1>
         <p className="text-sm text-muted-foreground">
-          Berita dengan halaman <code className="font-mono text-xs">/{slug}</code> belum dipublikasi.
+          Berita dengan halaman <code className="font-mono text-xs">/{slug}</code> belum
+          dipublikasi.
         </p>
         <Button asChild variant="outline" size="sm">
           <Link to="/berita">
@@ -64,8 +65,12 @@ export default function BeritaDetail() {
             <span aria-hidden="true">·</span>
             <span>Oleh {item.author}</span>
           </div>
-          <h1 className="text-2xl font-bold tracking-tight sm:text-3xl lg:text-4xl">{item.title}</h1>
-          <p className="max-w-2xl text-sm text-primary-foreground/85 sm:text-base">{item.excerpt}</p>
+          <h1 className="text-2xl font-bold tracking-tight sm:text-3xl lg:text-4xl">
+            {item.title}
+          </h1>
+          <p className="max-w-2xl text-sm text-primary-foreground/85 sm:text-base">
+            {item.excerpt}
+          </p>
         </div>
       </section>
 

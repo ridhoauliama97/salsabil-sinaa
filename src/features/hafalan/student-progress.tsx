@@ -52,7 +52,7 @@ export function StudentProgress({ studentId, studentName }: StudentProgressProps
             id: surah.id,
             latinName: surah.latin_name,
             arabicName: surah.arabic_name,
-            status: state?.status ?? "belum" as const,
+            status: state?.status ?? ("belum" as const),
             bestQuality: state?.bestQuality ?? null,
             lastDate: state?.lastDate ?? null,
           };
@@ -301,9 +301,7 @@ function TimelineItem({ record }: { record: SetoranRow }) {
           <span className="text-xs text-muted-foreground">Belum dinilai</span>
         )}
       </div>
-      {record.notes ? (
-        <p className="mt-0.5 text-xs text-muted-foreground">{record.notes}</p>
-      ) : null}
+      {record.notes ? <p className="mt-0.5 text-xs text-muted-foreground">{record.notes}</p> : null}
     </li>
   );
 }

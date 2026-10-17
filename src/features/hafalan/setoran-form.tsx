@@ -155,7 +155,12 @@ export function SetoranForm({ open, onOpenChange, setoran, onSaved }: SetoranFor
         </DialogHeader>
 
         <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4" noValidate>
-          <FormField label="Santri" htmlFor="edit-student_id" error={errors.student_id?.message} required>
+          <FormField
+            label="Santri"
+            htmlFor="edit-student_id"
+            error={errors.student_id?.message}
+            required
+          >
             <Select
               value={form.watch("student_id") || NONE}
               onValueChange={(value) =>
@@ -179,7 +184,12 @@ export function SetoranForm({ open, onOpenChange, setoran, onSaved }: SetoranFor
           </FormField>
 
           <div className="grid gap-4 sm:grid-cols-2">
-            <FormField label="Surah" htmlFor="edit-surah_id" error={errors.surah_id?.message} required>
+            <FormField
+              label="Surah"
+              htmlFor="edit-surah_id"
+              error={errors.surah_id?.message}
+              required
+            >
               <Select
                 value={form.watch("surah_id") || NONE}
                 onValueChange={(value) =>
@@ -225,7 +235,12 @@ export function SetoranForm({ open, onOpenChange, setoran, onSaved }: SetoranFor
           </div>
 
           <div className="grid gap-4 sm:grid-cols-2">
-            <FormField label="Ayat Dari" htmlFor="edit-from_ayah" error={errors.from_ayah?.message} required>
+            <FormField
+              label="Ayat Dari"
+              htmlFor="edit-from_ayah"
+              error={errors.from_ayah?.message}
+              required
+            >
               <Input
                 {...fieldA11y("edit-from_ayah", undefined, errors.from_ayah?.message)}
                 {...form.register("from_ayah")}
@@ -252,7 +267,12 @@ export function SetoranForm({ open, onOpenChange, setoran, onSaved }: SetoranFor
           </div>
 
           <div className="grid gap-4 sm:grid-cols-2">
-            <FormField label="Jenis Setoran" htmlFor="edit-type" error={errors.type?.message} required>
+            <FormField
+              label="Jenis Setoran"
+              htmlFor="edit-type"
+              error={errors.type?.message}
+              required
+            >
               <Select
                 value={form.watch("type")}
                 onValueChange={(value) =>
@@ -265,7 +285,10 @@ export function SetoranForm({ open, onOpenChange, setoran, onSaved }: SetoranFor
                 </SelectTrigger>
                 <SelectContent>
                   {(
-                    Object.entries(MEMORIZATION_TYPE_LABELS) as [SetoranFormValues["type"], string][]
+                    Object.entries(MEMORIZATION_TYPE_LABELS) as [
+                      SetoranFormValues["type"],
+                      string,
+                    ][]
                   ).map(([value, label]) => (
                     <SelectItem key={value} value={value}>
                       {label}
@@ -275,7 +298,12 @@ export function SetoranForm({ open, onOpenChange, setoran, onSaved }: SetoranFor
               </Select>
             </FormField>
 
-            <FormField label="Kualitas" htmlFor="edit-quality" error={errors.quality?.message} required>
+            <FormField
+              label="Kualitas"
+              htmlFor="edit-quality"
+              error={errors.quality?.message}
+              required
+            >
               <Select
                 value={form.watch("quality")}
                 onValueChange={(value) =>
@@ -319,7 +347,11 @@ export function SetoranForm({ open, onOpenChange, setoran, onSaved }: SetoranFor
               />
             </FormField>
 
-            <FormField label="Catatan Oleh" htmlFor="edit-recorded_by" error={errors.recorded_by?.message}>
+            <FormField
+              label="Catatan Oleh"
+              htmlFor="edit-recorded_by"
+              error={errors.recorded_by?.message}
+            >
               <Select
                 value={form.watch("recorded_by") || NONE}
                 onValueChange={(value) =>

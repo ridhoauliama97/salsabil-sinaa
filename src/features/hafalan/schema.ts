@@ -138,10 +138,13 @@ export const targetSchema = z
     due_date: z.string().optional(),
     notes: z.string().trim().max(300, "Catatan maksimal 300 karakter.").optional(),
   })
-  .refine((values) => !values.due_date || !values.start_date || values.due_date >= values.start_date, {
-    message: "Tanggal selesai harus setelah tanggal mulai.",
-    path: ["due_date"],
-  });
+  .refine(
+    (values) => !values.due_date || !values.start_date || values.due_date >= values.start_date,
+    {
+      message: "Tanggal selesai harus setelah tanggal mulai.",
+      path: ["due_date"],
+    },
+  );
 
 export type TargetFormValues = z.infer<typeof targetSchema>;
 

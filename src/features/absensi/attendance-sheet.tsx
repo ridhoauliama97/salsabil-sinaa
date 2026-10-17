@@ -98,7 +98,10 @@ export function AttendanceSheet({ onSaved }: AttendanceSheetProps) {
   }, [statuses, subjects]);
 
   const classesForUnit = useMemo(
-    () => (options?.classes ?? []).filter((kelas) => kelas.unitId === (context as { unitId?: string })?.unitId),
+    () =>
+      (options?.classes ?? []).filter(
+        (kelas) => kelas.unitId === (context as { unitId?: string })?.unitId,
+      ),
     [options, context],
   );
 
@@ -155,10 +158,7 @@ export function AttendanceSheet({ onSaved }: AttendanceSheetProps) {
           <Label htmlFor="sheet-kind" className="text-xs text-muted-foreground">
             Jenis
           </Label>
-          <Select
-            value={kind}
-            onValueChange={(value) => setKind(value as "santri" | "ustadz")}
-          >
+          <Select value={kind} onValueChange={(value) => setKind(value as "santri" | "ustadz")}>
             <SelectTrigger id="sheet-kind" className="mt-1">
               <SelectValue />
             </SelectTrigger>
@@ -176,7 +176,13 @@ export function AttendanceSheet({ onSaved }: AttendanceSheetProps) {
                 Unit
               </Label>
               <Select
-                value={context?.type === "class" ? context.unitId : context?.type === "halaqah" ? "halaqah" : ALL}
+                value={
+                  context?.type === "class"
+                    ? context.unitId
+                    : context?.type === "halaqah"
+                      ? "halaqah"
+                      : ALL
+                }
                 onValueChange={(value) => {
                   if (value === ALL) setContext({ type: "all" });
                   else if (value === "halaqah") setContext({ type: "halaqah", halaqahId: "" });
@@ -225,7 +231,11 @@ export function AttendanceSheet({ onSaved }: AttendanceSheetProps) {
                 <Select
                   value={context?.type === "class" ? context.classId : NONE}
                   onValueChange={(value) =>
-                    setContext({ type: "class", unitId: context?.type === "class" ? context.unitId : "", classId: value === NONE ? "" : value })
+                    setContext({
+                      type: "class",
+                      unitId: context?.type === "class" ? context.unitId : "",
+                      classId: value === NONE ? "" : value,
+                    })
                   }
                 >
                   <SelectTrigger id="sheet-context" className="mt-1">
@@ -303,7 +313,10 @@ export function AttendanceSheet({ onSaved }: AttendanceSheetProps) {
                 <RadioGroup
                   value={statuses[subject.id] ?? "hadir"}
                   onValueChange={(value) =>
-                    setStatuses((current) => ({ ...current, [subject.id]: value as AttendanceStatus }))
+                    setStatuses((current) => ({
+                      ...current,
+                      [subject.id]: value as AttendanceStatus,
+                    }))
                   }
                   className="flex gap-3"
                   aria-label={`Status ${subject.name}`}
@@ -311,7 +324,10 @@ export function AttendanceSheet({ onSaved }: AttendanceSheetProps) {
                   {(Object.keys(ATTENDANCE_STATUS_LABELS) as AttendanceStatus[]).map((status) => (
                     <div key={status} className="flex items-center gap-1.5">
                       <RadioGroupItem value={status} id={`status-${subject.id}-${status}`} />
-                      <Label htmlFor={`status-${subject.id}-${status}`} className="cursor-pointer text-xs">
+                      <Label
+                        htmlFor={`status-${subject.id}-${status}`}
+                        className="cursor-pointer text-xs"
+                      >
                         {ATTENDANCE_STATUS_LABELS[status]}
                       </Label>
                     </div>

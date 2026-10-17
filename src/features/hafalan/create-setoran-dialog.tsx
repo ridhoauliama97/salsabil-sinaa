@@ -140,7 +140,12 @@ export function CreateSetoranDialog({ open, onOpenChange, onSaved }: CreateSetor
           className="space-y-4"
           noValidate
         >
-          <FormField label="Santri" htmlFor="new-student_id" error={errors.student_id?.message} required>
+          <FormField
+            label="Santri"
+            htmlFor="new-student_id"
+            error={errors.student_id?.message}
+            required
+          >
             <Select
               value={form.watch("student_id") || NONE}
               onValueChange={(value) =>
@@ -164,7 +169,12 @@ export function CreateSetoranDialog({ open, onOpenChange, onSaved }: CreateSetor
           </FormField>
 
           <div className="grid gap-4 sm:grid-cols-2">
-            <FormField label="Surah" htmlFor="new-surah_id" error={errors.surah_id?.message} required>
+            <FormField
+              label="Surah"
+              htmlFor="new-surah_id"
+              error={errors.surah_id?.message}
+              required
+            >
               <Select
                 value={form.watch("surah_id") || NONE}
                 onValueChange={(value) =>
@@ -242,7 +252,12 @@ export function CreateSetoranDialog({ open, onOpenChange, onSaved }: CreateSetor
           </div>
 
           <div className="grid gap-4 sm:grid-cols-2">
-            <FormField label="Jenis Setoran" htmlFor="new-type" error={errors.type?.message} required>
+            <FormField
+              label="Jenis Setoran"
+              htmlFor="new-type"
+              error={errors.type?.message}
+              required
+            >
               <Select
                 value={form.watch("type")}
                 onValueChange={(value) =>
@@ -255,7 +270,10 @@ export function CreateSetoranDialog({ open, onOpenChange, onSaved }: CreateSetor
                 </SelectTrigger>
                 <SelectContent>
                   {(
-                    Object.entries(MEMORIZATION_TYPE_LABELS) as [SetoranFormValues["type"], string][]
+                    Object.entries(MEMORIZATION_TYPE_LABELS) as [
+                      SetoranFormValues["type"],
+                      string,
+                    ][]
                   ).map(([value, label]) => (
                     <SelectItem key={value} value={value}>
                       {label}
@@ -265,7 +283,12 @@ export function CreateSetoranDialog({ open, onOpenChange, onSaved }: CreateSetor
               </Select>
             </FormField>
 
-            <FormField label="Kualitas" htmlFor="new-quality" error={errors.quality?.message} required>
+            <FormField
+              label="Kualitas"
+              htmlFor="new-quality"
+              error={errors.quality?.message}
+              required
+            >
               <Select
                 value={form.watch("quality")}
                 onValueChange={(value) =>
@@ -309,7 +332,11 @@ export function CreateSetoranDialog({ open, onOpenChange, onSaved }: CreateSetor
               />
             </FormField>
 
-            <FormField label="Catatan Oleh" htmlFor="new-recorded_by" error={errors.recorded_by?.message}>
+            <FormField
+              label="Catatan Oleh"
+              htmlFor="new-recorded_by"
+              error={errors.recorded_by?.message}
+            >
               <Select
                 value={form.watch("recorded_by") || NONE}
                 onValueChange={(value) =>
@@ -358,11 +385,7 @@ export function CreateSetoranDialog({ open, onOpenChange, onSaved }: CreateSetor
                 disabled={busy}
                 onClick={form.handleSubmit((values) => onSubmit(values, true))}
               >
-                {busy ? (
-                  <Loader2 className="h-4 w-4 animate-spin" />
-                ) : (
-                  <Save className="h-4 w-4" />
-                )}
+                {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}
                 Simpan & Tambah Lagi
               </Button>
               <Button type="submit" disabled={busy}>

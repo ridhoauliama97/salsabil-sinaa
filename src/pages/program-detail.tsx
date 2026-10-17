@@ -1,5 +1,12 @@
 import { Link, useParams } from "react-router-dom";
-import { ArrowLeft, ArrowRight, CalendarDays, CheckCircle2, GraduationCap, Wallet } from "lucide-react";
+import {
+  ArrowLeft,
+  ArrowRight,
+  CalendarDays,
+  CheckCircle2,
+  GraduationCap,
+  Wallet,
+} from "lucide-react";
 
 import { PublicPageHero } from "@/components/shared/public-page-hero";
 import { Seo } from "@/components/shared/seo";
@@ -112,7 +119,10 @@ export default function ProgramDetail() {
               <ul className="space-y-1.5">
                 {program.highlights.map((item) => (
                   <li key={item} className="flex items-start gap-2 text-sm">
-                    <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-success" aria-hidden="true" />
+                    <CheckCircle2
+                      className="mt-0.5 h-4 w-4 shrink-0 text-success"
+                      aria-hidden="true"
+                    />
                     {item}
                   </li>
                 ))}
@@ -142,7 +152,11 @@ export default function ProgramDetail() {
               </p>
               <p className="text-2xl font-bold">{formatIdr(program.tuition)}/bulan</p>
             </div>
-            <Button asChild size="lg" className="bg-accent text-accent-foreground hover:bg-accent/90">
+            <Button
+              asChild
+              size="lg"
+              className="bg-accent text-accent-foreground hover:bg-accent/90"
+            >
               <Link to="/ppdb">
                 Daftar di Program Ini
                 <ArrowRight className="h-4 w-4" aria-hidden="true" />

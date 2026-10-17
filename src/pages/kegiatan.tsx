@@ -84,12 +84,19 @@ export default function Kegiatan() {
       />
 
       <section className="container space-y-6">
-        <SectionTitle eyebrow="Jadwal & Acara" description="Pilih kategori untuk mempersempit daftar.">
+        <SectionTitle
+          eyebrow="Jadwal & Acara"
+          description="Pilih kategori untuk mempersempit daftar."
+        >
           Daftar Kegiatan
         </SectionTitle>
 
         {/* Kategori */}
-        <div role="group" aria-label="Saring kegiatan berdasarkan kategori" className="flex flex-wrap gap-2">
+        <div
+          role="group"
+          aria-label="Saring kegiatan berdasarkan kategori"
+          className="flex flex-wrap gap-2"
+        >
           {CATEGORIES.map((value) => (
             <Button
               key={value}

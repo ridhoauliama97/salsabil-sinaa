@@ -33,7 +33,11 @@ describe("createSetoranSchema", () => {
   });
 
   it("rejects a reversed ayah range", () => {
-    const result = createSetoranSchema(7).safeParse({ ...validSetoran, from_ayah: "5", to_ayah: "3" });
+    const result = createSetoranSchema(7).safeParse({
+      ...validSetoran,
+      from_ayah: "5",
+      to_ayah: "3",
+    });
     expect(result.success).toBe(false);
     expect(result.error?.issues[0].message).toContain("Ayat akhir");
   });

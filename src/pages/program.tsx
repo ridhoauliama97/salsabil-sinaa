@@ -77,16 +77,20 @@ export default function ProgramList() {
       />
 
       <section className="container space-y-6">
-        <SectionTitle eyebrow="Pilihan" description="Pilih jalur yang paling mendekati kebutuhan anak Anda.">
+        <SectionTitle
+          eyebrow="Pilihan"
+          description="Pilih jalur yang paling mendekati kebutuhan anak Anda."
+        >
           Daftar Program
         </SectionTitle>
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          {(isLoading ? Array.from({ length: 4 }, () => null) : (programs ?? [])).map((program, index) =>
-            program ? (
-              <ProgramCard key={program.id} program={program} />
-            ) : (
-              <Skeleton key={`skeleton-program-${index}`} className="h-80" />
-            ),
+          {(isLoading ? Array.from({ length: 4 }, () => null) : (programs ?? [])).map(
+            (program, index) =>
+              program ? (
+                <ProgramCard key={program.id} program={program} />
+              ) : (
+                <Skeleton key={`skeleton-program-${index}`} className="h-80" />
+              ),
           )}
         </div>
       </section>

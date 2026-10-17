@@ -7,8 +7,8 @@
  * table. `juzOfSurah` resolves the other direction for the progress checklist.
  */
 export const JUZ_START_SURAH: readonly number[] = [
-  1, 2, 2, 3, 4, 5, 6, 7, 8, 9, 11, 12, 15, 17, 18, 21, 23, 25, 27, 29, 33, 36, 37, 38,
-  39, 40, 41, 46, 51, 58,
+  1, 2, 2, 3, 4, 5, 6, 7, 8, 9, 11, 12, 15, 17, 18, 21, 23, 25, 27, 29, 33, 36, 37, 38, 39, 40, 41,
+  46, 51, 58,
 ];
 
 export const JUZ_COUNT = 30;

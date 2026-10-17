@@ -25,16 +25,20 @@ interface LessonDetailProps {
  * "latest reached by date" — there are no scores to grade.
  */
 export function LessonDetail({ studentId, onOpenChange }: LessonDetailProps) {
-  const { data: progress, isLoading, isError, error, refetch } = useStudentLessonProgress(studentId);
+  const {
+    data: progress,
+    isLoading,
+    isError,
+    error,
+    refetch,
+  } = useStudentLessonProgress(studentId);
 
   return (
     <Dialog open={Boolean(studentId)} onOpenChange={onOpenChange}>
       <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-2xl">
         <DialogHeader>
           <DialogTitle>Progres Materi Santri</DialogTitle>
-          <DialogDescription>
-            Posisi terakhir dan riwayat pelajaran (non-graded).
-          </DialogDescription>
+          <DialogDescription>Posisi terakhir dan riwayat pelajaran (non-graded).</DialogDescription>
         </DialogHeader>
 
         {isLoading ? (
@@ -74,7 +78,9 @@ export function LessonDetail({ studentId, onOpenChange }: LessonDetailProps) {
                 Posisi Saat Ini
               </p>
               <div className="flex flex-wrap items-center gap-2">
-                {progress.latestIqra ? <ToneBadge tone="primary">{progress.latestIqra}</ToneBadge> : null}
+                {progress.latestIqra ? (
+                  <ToneBadge tone="primary">{progress.latestIqra}</ToneBadge>
+                ) : null}
                 {progress.latestJilid !== null ? (
                   <ToneBadge tone="info">Jilid {progress.latestJilid}</ToneBadge>
                 ) : null}
@@ -136,9 +142,7 @@ function LessonTimelineItem({ record }: { record: LessonRow }) {
           {LESSON_STATUS_LABELS[record.status]}
         </ToneBadge>
       </div>
-      {record.notes ? (
-        <p className="mt-0.5 text-xs text-muted-foreground">{record.notes}</p>
-      ) : null}
+      {record.notes ? <p className="mt-0.5 text-xs text-muted-foreground">{record.notes}</p> : null}
     </li>
   );
 }

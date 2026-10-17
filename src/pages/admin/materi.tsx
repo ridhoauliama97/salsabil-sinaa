@@ -18,9 +18,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
-import {
-  CreateLessonDialog,
-} from "@/features/materi/create-lesson-dialog";
+import { CreateLessonDialog } from "@/features/materi/create-lesson-dialog";
 import { LessonDetail } from "@/features/materi/lesson-detail";
 import { LessonForm } from "@/features/materi/lesson-form";
 import { useDeleteLesson, useLessonFormOptions, useLessons } from "@/features/materi/hooks";
@@ -185,9 +183,7 @@ export default function Materi() {
         <div className="min-w-0">
           <p className="truncate font-medium">{row.lesson_title}</p>
           <div className="flex gap-1.5">
-            {row.iqra_level ? (
-              <ToneBadge tone="primary">{row.iqra_level}</ToneBadge>
-            ) : null}
+            {row.iqra_level ? <ToneBadge tone="primary">{row.iqra_level}</ToneBadge> : null}
             {row.jilid_level !== null ? (
               <ToneBadge tone="info">Jilid {row.jilid_level}</ToneBadge>
             ) : null}
@@ -201,9 +197,7 @@ export default function Materi() {
       sortValue: (row) => row.status,
       cell: (row) => (
         <ToneBadge
-          tone={
-            row.status === "selesai" ? "success" : row.status === "mulai" ? "info" : "neutral"
-          }
+          tone={row.status === "selesai" ? "success" : row.status === "mulai" ? "info" : "neutral"}
         >
           {LESSON_STATUS_LABELS[row.status]}
         </ToneBadge>
@@ -373,13 +367,13 @@ export default function Materi() {
             </SelectTrigger>
             <SelectContent>
               <SelectItem value="all">Semua status</SelectItem>
-              {(
-                Object.entries(LESSON_STATUS_LABELS) as [LessonStatus, string][]
-              ).map(([value, label]) => (
-                <SelectItem key={value} value={value}>
-                  {label}
-                </SelectItem>
-              ))}
+              {(Object.entries(LESSON_STATUS_LABELS) as [LessonStatus, string][]).map(
+                ([value, label]) => (
+                  <SelectItem key={value} value={value}>
+                    {label}
+                  </SelectItem>
+                ),
+              )}
             </SelectContent>
           </Select>
         </div>

@@ -48,7 +48,13 @@ interface TargetDialogProps {
  * Target hafalan per Santri (SPEC §5.6). A santri has at most one target row
  * at a time in the UI — editing replaces it — though the table allows more.
  */
-export function TargetDialog({ open, onOpenChange, studentId, target, onSaved }: TargetDialogProps) {
+export function TargetDialog({
+  open,
+  onOpenChange,
+  studentId,
+  target,
+  onSaved,
+}: TargetDialogProps) {
   const createTarget = useCreateTarget();
   const updateTarget = useUpdateTarget();
   const [submitting, setSubmitting] = useState(false);
@@ -103,8 +109,7 @@ export function TargetDialog({ open, onOpenChange, studentId, target, onSaved }:
         <DialogHeader>
           <DialogTitle>{target ? "Ubah Target Hafalan" : "Atur Target Hafalan"}</DialogTitle>
           <DialogDescription>
-            Target diukur dalam juz (1–30). Progress dihitung dari setoran Lancar
-            atau Cukup.
+            Target diukur dalam juz (1–30). Progress dihitung dari setoran Lancar atau Cukup.
           </DialogDescription>
         </DialogHeader>
 

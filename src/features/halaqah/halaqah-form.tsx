@@ -110,7 +110,6 @@ export function HalaqahForm({ open, onOpenChange, halaqah, onSaved }: HalaqahFor
         </DialogHeader>
 
         <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4" noValidate>
-
           {/* Status first so it is visible without scrolling the whole form. */}
           <div className="flex items-center justify-between rounded-md border px-4 py-3">
             <div className="space-y-0.5">

@@ -224,11 +224,7 @@ export function LessonForm({ open, onOpenChange, lesson, onSaved }: LessonFormPr
             </FormField>
           </div>
 
-          <FormField
-            label="Guru"
-            htmlFor="edit-lesson_teacher"
-            error={errors.teacher_id?.message}
-          >
+          <FormField label="Guru" htmlFor="edit-lesson_teacher" error={errors.teacher_id?.message}>
             <Select
               value={form.watch("teacher_id") || NONE}
               onValueChange={(value) =>

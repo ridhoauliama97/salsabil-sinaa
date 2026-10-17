@@ -203,7 +203,13 @@ function RekapTab() {
               <Label htmlFor="rekap-unit" className="text-xs text-muted-foreground">
                 Unit
               </Label>
-              <Select value={unitCode} onValueChange={(value) => { setUnitCode(value); setClassId(ALL); }}>
+              <Select
+                value={unitCode}
+                onValueChange={(value) => {
+                  setUnitCode(value);
+                  setClassId(ALL);
+                }}
+              >
                 <SelectTrigger id="rekap-unit" className="mt-1">
                   <SelectValue />
                 </SelectTrigger>

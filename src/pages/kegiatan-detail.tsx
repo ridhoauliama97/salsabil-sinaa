@@ -34,7 +34,8 @@ export default function KegiatanDetail() {
       <div className="container space-y-4 py-16 text-center">
         <h1 className="text-2xl font-bold">Kegiatan tidak ditemukan</h1>
         <p className="text-sm text-muted-foreground">
-          Kegiatan dengan halaman <code className="font-mono text-xs">/{slug}</code> belum dipublikasi.
+          Kegiatan dengan halaman <code className="font-mono text-xs">/{slug}</code> belum
+          dipublikasi.
         </p>
         <Button asChild variant="outline" size="sm">
           <Link to="/kegiatan">
@@ -96,7 +97,10 @@ export default function KegiatanDetail() {
               <dl className="space-y-2 text-sm">
                 {facts.map((fact) => (
                   <div key={fact.label} className="flex items-start gap-2">
-                    <fact.icon className="mt-0.5 h-4 w-4 shrink-0 text-primary" aria-hidden="true" />
+                    <fact.icon
+                      className="mt-0.5 h-4 w-4 shrink-0 text-primary"
+                      aria-hidden="true"
+                    />
                     <dt className="font-medium">{fact.label}</dt>
                     <dd className="text-muted-foreground">{fact.value}</dd>
                   </div>

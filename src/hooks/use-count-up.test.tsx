@@ -54,7 +54,10 @@ describe("useCountUp", () => {
       unobserve(): void {}
       /** Fire the "element is in view" signal the way a real observer would. */
       triggerIsIntersecting(): void {
-        observedCallback?.([{ isIntersecting: true } as IntersectionObserverEntry], {} as IntersectionObserver);
+        observedCallback?.(
+          [{ isIntersecting: true } as IntersectionObserverEntry],
+          {} as IntersectionObserver,
+        );
       }
     }
     vi.stubGlobal("IntersectionObserver", FakeIntersectionObserver);
