@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { listStudents } from "@/features/santri/api";
+import { fetchStudentFormOptions, listStudents } from "@/features/santri/api";
 import { supabase } from "@/lib/supabase";
 
 /**
@@ -121,5 +121,69 @@ describe("listStudents query building", () => {
     await listStudents({ page: 0, pageSize: 10 });
 
     expect(captured.range).toEqual({ from: 0, to: 9 });
+  });
+});
+
+/**
+ * Regression test for issue #10: the class dropdown showed bare class names
+ * ("Kelas A" three times across units). `fetchStudentFormOptions` must resolve
+ * each class to a "UnitCode : ClassName" label so the form can disambiguate.
+ */
+describe("fetchStudentFormOptions class labels", () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  function stubFromWithResults(results: Record<string, { data: unknown }>) {
+    vi.spyOn(supabase, "from").mockImplementation(((table: string) => {
+      const builder = {
+        select: () => builder,
+        eq: () => builder,
+        order: () => builder,
+        then: (resolve: (value: unknown) => unknown) =>
+          Promise.resolve(resolve(results[table] ?? { data: [] })),
+      };
+      return builder;
+    }) as never);
+  }
+
+  it("builds unitLabel from the unit code and sorts-ready fields", async () => {
+    stubFromWithResults({
+      units: {
+        data: [
+          { id: "u-1", code: "RA", name: "Raudhatul Athfal" },
+          { id: "u-2", code: "MDA", name: "Madrasah Diniyah Awaliyah" },
+        ],
+      },
+      classes: {
+        data: [
+          { id: "c-1", name: "Kelas A", unit_id: "u-1", academic_year_id: "y-1" },
+          { id: "c-2", name: "Kelas B", unit_id: "u-2", academic_year_id: "y-1" },
+        ],
+      },
+    });
+
+    const options = await fetchStudentFormOptions();
+
+    expect(options.classes[0]).toMatchObject({
+      id: "c-1",
+      name: "Kelas A",
+      unitCode: "RA",
+      unitLabel: "RA : Kelas A",
+    });
+    expect(options.classes[1]).toMatchObject({ unitLabel: "MDA : Kelas B" });
+  });
+
+  it("falls back to the bare class name when the unit is unknown", async () => {
+    stubFromWithResults({
+      units: { data: [] },
+      classes: {
+        data: [{ id: "c-x", name: "Kelas Y", unit_id: "u-orphan", academic_year_id: null }],
+      },
+    });
+
+    const options = await fetchStudentFormOptions();
+
+    expect(options.classes[0]).toMatchObject({ unitCode: "", unitLabel: "Kelas Y" });
   });
 });
