@@ -140,7 +140,9 @@ export function GenerateInvoicesDialog({
               <SelectContent>
                 {activeFeeTypes.map((feeType) => (
                   <SelectItem key={feeType.id} value={feeType.id}>
-                    {feeType.name} · {formatIdr(feeType.amount)}
+                    {feeType.unitCode
+                      ? `${feeType.name} (${feeType.unitCode}) · ${formatIdr(feeType.amount)}`
+                      : `${feeType.name} · ${formatIdr(feeType.amount)}`}
                   </SelectItem>
                 ))}
               </SelectContent>

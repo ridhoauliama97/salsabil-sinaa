@@ -295,7 +295,7 @@ export default function Tagihan() {
               <SelectItem value={ALL_FEE_TYPES}>Semua jenis biaya</SelectItem>
               {(feeTypes ?? []).map((feeType) => (
                 <SelectItem key={feeType.id} value={feeType.id}>
-                  {feeType.name}
+                  {feeType.unitCode ? `${feeType.name} (${feeType.unitCode})` : feeType.name}
                 </SelectItem>
               ))}
             </SelectContent>
