@@ -1,10 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import {
-  fetchHalaqahRecap,
-  fetchStudentProgress,
-  listSetoran,
-} from "@/features/hafalan/api";
+import { fetchHalaqahRecap, fetchStudentProgress, listSetoran } from "@/features/hafalan/api";
 import { supabase } from "@/lib/supabase";
 
 /**
@@ -22,16 +18,14 @@ interface Captured {
   limit: number | null;
 }
 
-function stubQuery() {
+function stubQuery(options: { studentIds?: string[]; surahIds?: string[] } = {}) {
   const captured: Captured = { select: "", filters: {}, range: null, limit: null };
   // Keyed `op:column` so the two bounds on the same date column do not
   // overwrite each other.
-  const record =
-    (op: string) =>
-    (column: string, value: unknown) => {
-      captured.filters[`${op}:${column}`] = value;
-      return builder;
-    };
+  const record = (op: string) => (column: string, value: unknown) => {
+    captured.filters[`${op}:${column}`] = value;
+    return builder;
+  };
 
   const builder = {
     select: (value: string) => {
@@ -59,7 +53,22 @@ function stubQuery() {
       Promise.resolve(resolve({ data: [], count: 0, error: null })),
   };
 
-  vi.spyOn(supabase, "from").mockReturnValue(builder as never);
+  // The Santri and surah halves of the search resolve ids first: PostgREST
+  // rejects dotted paths inside `or=()` (PGRST100), so `students.full_name`
+  // never reaches it.
+  const resolver = (ids: string[]) => ({
+    select: () => resolver(ids),
+    ilike: () => resolver(ids),
+    limit: () => resolver(ids),
+    then: (resolve: (value: unknown) => unknown) =>
+      Promise.resolve(resolve({ data: ids.map((id) => ({ id })), error: null })),
+  });
+
+  vi.spyOn(supabase, "from").mockImplementation(((table: string) => {
+    if (table === "students") return resolver(options.studentIds ?? []);
+    if (table === "surahs") return resolver(options.surahIds ?? []);
+    return builder;
+  }) as never);
   return captured;
 }
 
@@ -72,14 +81,29 @@ describe("listSetoran query building", () => {
     vi.restoreAllMocks();
   });
 
-  it("searches Santri name and surah name through first-level embeds", async () => {
-    const captured = stubQuery();
+  it("resolves Santri and surah hits to ids before the OR", async () => {
+    const captured = stubQuery({ studentIds: ["santri-uuid-1"], surahIds: ["surah-uuid-1"] });
 
     await listSetoran({ search: " al-baqarah " });
 
-    expect(captured.filters.or).toBe(
-      "students.full_name.ilike.%al-baqarah%,surahs.latin_name.ilike.%al-baqarah%",
-    );
+    expect(captured.filters.or).toBe("student_id.in.(santri-uuid-1),surah_id.in.(surah-uuid-1)");
+  });
+
+  it("keeps only the surah clause when no Santri matches", async () => {
+    const captured = stubQuery({ studentIds: [], surahIds: ["surah-uuid-1"] });
+
+    await listSetoran({ search: "al-baqarah" });
+
+    expect(captured.filters.or).toBe("surah_id.in.(surah-uuid-1)");
+  });
+
+  it("returns nothing when neither Santri nor surah matches", async () => {
+    const captured = stubQuery({ studentIds: [], surahIds: [] });
+
+    const result = await listSetoran({ search: "zzz" });
+
+    expect(result).toEqual({ rows: [], total: 0 });
+    expect(captured.filters.or).toBeUndefined();
   });
 
   it("filters by halaqah_id, a real column", async () => {
@@ -191,12 +215,10 @@ describe("fetchHalaqahRecap", () => {
 
   it("derives the month bounds from YYYY-MM", async () => {
     const captured: { filters: Record<string, unknown> } = { filters: {} };
-    const record =
-      (op: string) =>
-      (column: string, value: unknown) => {
-        captured.filters[`${op}:${column}`] = value;
-        return builder;
-      };
+    const record = (op: string) => (column: string, value: unknown) => {
+      captured.filters[`${op}:${column}`] = value;
+      return builder;
+    };
 
     const builder = {
       select: () => builder,
@@ -216,12 +238,10 @@ describe("fetchHalaqahRecap", () => {
 
   it("filters by halaqah when provided", async () => {
     const captured: { filters: Record<string, unknown> } = { filters: {} };
-    const record =
-      (op: string) =>
-      (column: string, value: unknown) => {
-        captured.filters[`${op}:${column}`] = value;
-        return builder;
-      };
+    const record = (op: string) => (column: string, value: unknown) => {
+      captured.filters[`${op}:${column}`] = value;
+      return builder;
+    };
 
     const builder = {
       select: () => builder,

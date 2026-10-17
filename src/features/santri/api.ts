@@ -1,3 +1,4 @@
+import { escapeLogicTreeTerm } from "@/lib/postgrest";
 import { supabase } from "@/lib/supabase";
 import type { AttendanceStatus, StudentStatus } from "@/types/common";
 
@@ -145,7 +146,7 @@ export async function listStudents(filters: StudentListFilters): Promise<Student
     .range(from, from + pageSize - 1);
 
   if (filters.search?.trim()) {
-    const term = `%${filters.search.trim()}%`;
+    const term = `%${escapeLogicTreeTerm(filters.search.trim())}%`;
     // or(...) rather than and(...): a name or NIS hit should match either.
     query = query.or(`full_name.ilike.${term},nickname.ilike.${term},nis.ilike.${term}`);
   }

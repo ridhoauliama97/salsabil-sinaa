@@ -1,3 +1,4 @@
+import { escapeLogicTreeTerm } from "@/lib/postgrest";
 import { supabase } from "@/lib/supabase";
 
 /**
@@ -108,7 +109,7 @@ export async function listHalaqah(filters: HalaqahListFilters): Promise<HalaqahL
     .range(from, from + pageSize - 1);
 
   if (filters.search?.trim()) {
-    const term = `%${filters.search.trim()}%`;
+    const term = `%${escapeLogicTreeTerm(filters.search.trim())}%`;
     query = query.or(`name.ilike.${term},room.ilike.${term}`);
   }
 

@@ -22,6 +22,7 @@
     "db:test": "supabase test db",
     "db:push": "supabase db push",
     "db:cloud:check": "node scripts/check-cloud.mjs",
+    "db:cloud:queries": "node scripts/check-queries.mjs",
     "user:create": "node scripts/create-user.mjs",
     "db:status": "supabase status"
   },

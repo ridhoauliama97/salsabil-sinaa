@@ -33,6 +33,9 @@ const PROBES = [
   ["memorization_records", "setoran hafalan"],
   ["attendances", "absensi"],
   ["invoices", "tagihan"],
+  ["fee_types", "jenis biaya"],
+  ["payments", "pembayaran SPP"],
+  ["admissions", "pendaftar PPDB"],
   ["audit_logs", "log aktivitas"],
 ];
 

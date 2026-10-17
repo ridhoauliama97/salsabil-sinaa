@@ -1,3 +1,4 @@
+import { escapeLogicTreeTerm, SEARCH_ID_LIMIT } from "@/lib/postgrest";
 import { supabase } from "@/lib/supabase";
 
 /**
@@ -88,8 +89,10 @@ function toLessonRow(row: RawRow): LessonRow {
     full_name: string;
     classes: { name: string; units: { code: string } };
   }>(row.students as never);
-  const kelas = studentRaw ? one<{ name: string; units: { code: string } }>(studentRaw.classes as never) : null;
-  const unitCode = kelas ? one<{ code: string }>(kelas.units as never)?.code ?? null : null;
+  const kelas = studentRaw
+    ? one<{ name: string; units: { code: string } }>(studentRaw.classes as never)
+    : null;
+  const unitCode = kelas ? (one<{ code: string }>(kelas.units as never)?.code ?? null) : null;
   const teacher = one<{ id: string; full_name: string }>(row.teachers as never);
 
   return {
@@ -123,8 +126,22 @@ export async function listLessons(filters: LessonListFilters): Promise<LessonLis
     .range(from, from + pageSize - 1);
 
   if (filters.search?.trim()) {
-    const term = `%${filters.search.trim()}%`;
-    query = query.or(`students.full_name.ilike.${term},lesson_title.ilike.${term}`);
+    // PostgREST rejects dotted paths inside `or=()` (PGRST100), so santri hits
+    // are resolved to ids first and matched on the real `student_id` column.
+    const term = escapeLogicTreeTerm(filters.search.trim());
+    const { data, error } = await supabase
+      .from("students")
+      .select("id")
+      .ilike("full_name", `%${term}%`)
+      .limit(SEARCH_ID_LIMIT);
+    if (error) throw error;
+
+    const studentIds = (data ?? []).map((row) => row.id as string);
+    const clauses = [`lesson_title.ilike.%${term}%`];
+    if (studentIds.length > 0) {
+      clauses.push(`student_id.in.(${studentIds.join(",")})`);
+    }
+    query = query.or(clauses.join(","));
   }
 
   if (filters.classIds) {
@@ -204,7 +221,7 @@ export async function fetchLessonFormOptions(): Promise<LessonFormOptions> {
         full_name: row.full_name as string,
         classId: (row.class_id ?? null) as string | null,
         className: kelas?.name ?? null,
-        unitCode: kelas ? one<{ code: string }>(kelas.units as never)?.code ?? null : null,
+        unitCode: kelas ? (one<{ code: string }>(kelas.units as never)?.code ?? null) : null,
       };
     }),
     teachers: (teachers.data ?? []).map((row) => ({
@@ -297,7 +314,7 @@ export async function fetchStudentLessonProgress(
       nis: student.nis as string,
       full_name: student.full_name as string,
       className: kelas?.name ?? null,
-      unitCode: kelas ? one<{ code: string }>(kelas.units as never)?.code ?? null : null,
+      unitCode: kelas ? (one<{ code: string }>(kelas.units as never)?.code ?? null) : null,
     },
     latestIqra,
     latestJilid,

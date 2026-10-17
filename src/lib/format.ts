@@ -23,3 +23,12 @@ export function formatTanggal(input: string): string {
     year: "numeric",
   }).format(date);
 }
+
+/** Month label from a "YYYY-MM" month or an ISO date, e.g. "Oktober 2026". */
+export function formatBulan(input: string): string {
+  const [year, month] = input.slice(0, 7).split("-").map(Number);
+  if (!year || !month || month < 1 || month > 12) return input;
+  return new Intl.DateTimeFormat("id-ID", { month: "long", year: "numeric" }).format(
+    new Date(year, month - 1, 1),
+  );
+}

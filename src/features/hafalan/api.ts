@@ -1,3 +1,4 @@
+import { escapeLogicTreeTerm, SEARCH_ID_LIMIT } from "@/lib/postgrest";
 import { supabase } from "@/lib/supabase";
 
 import type { MemorizationQuality, MemorizationType } from "@/types/common";
@@ -123,11 +124,27 @@ export async function listSetoran(filters: SetoranListFilters): Promise<SetoranL
     .range(from, from + pageSize - 1);
 
   if (filters.search?.trim()) {
-    // First-level embeds: a filter on a doubly-nested embed is silently
-    // ignored by PostgREST (see the Santri module notes), so the search targets
-    // `students` and `surahs`, which are direct relations of this table.
-    const term = `%${filters.search.trim()}%`;
-    query = query.or(`students.full_name.ilike.${term},surahs.latin_name.ilike.${term}`);
+    // PostgREST rejects dotted paths inside `or=()` (PGRST100): the santri and
+    // surah hits are resolved to ids first, then their real foreign-key columns
+    // take part in the OR.
+    const term = escapeLogicTreeTerm(filters.search.trim());
+    const [students, surahs] = await Promise.all([
+      supabase.from("students").select("id").ilike("full_name", `%${term}%`).limit(SEARCH_ID_LIMIT),
+      supabase.from("surahs").select("id").ilike("latin_name", `%${term}%`).limit(SEARCH_ID_LIMIT),
+    ]);
+
+    for (const result of [students, surahs]) {
+      if (result.error) throw result.error;
+    }
+
+    const studentIds = (students.data ?? []).map((row) => row.id as string);
+    const surahIds = (surahs.data ?? []).map((row) => row.id as string);
+    if (studentIds.length === 0 && surahIds.length === 0) return { rows: [], total: 0 };
+
+    const clauses: string[] = [];
+    if (studentIds.length > 0) clauses.push(`student_id.in.(${studentIds.join(",")})`);
+    if (surahIds.length > 0) clauses.push(`surah_id.in.(${surahIds.join(",")})`);
+    query = query.or(clauses.join(","));
   }
 
   if (filters.halaqahId) {
@@ -200,9 +217,7 @@ export async function fetchSetoranFormOptions(): Promise<{
   const [students, teachers] = await Promise.all([
     supabase
       .from("students")
-      .select(
-        "id, nis, full_name, halaqah_members!inner ( halaqah_id, halaqah ( id, name ) )",
-      )
+      .select("id, nis, full_name, halaqah_members!inner ( halaqah_id, halaqah ( id, name ) )")
       .eq("status", "aktif")
       .order("full_name"),
     supabase.from("teachers").select("id, full_name").eq("is_active", true).order("full_name"),
@@ -218,7 +233,9 @@ export async function fetchSetoranFormOptions(): Promise<{
         halaqah_id: string;
         halaqah: { id: string; name: string };
       }>((row.halaqah_members as never) ?? []);
-      const halaqah = membership ? one<{ id: string; name: string }>(membership.halaqah as never) : null;
+      const halaqah = membership
+        ? one<{ id: string; name: string }>(membership.halaqah as never)
+        : null;
 
       return {
         id: row.id as string,
@@ -529,13 +546,16 @@ export async function createTarget(input: {
   if (error) throw error;
 }
 
-export async function updateTarget(id: string, input: {
-  target_juz: number;
-  target_ayat?: number | null;
-  start_date?: string | null;
-  due_date?: string | null;
-  notes?: string | null;
-}): Promise<void> {
+export async function updateTarget(
+  id: string,
+  input: {
+    target_juz: number;
+    target_ayat?: number | null;
+    start_date?: string | null;
+    due_date?: string | null;
+    notes?: string | null;
+  },
+): Promise<void> {
   const { error } = await supabase.from("memorization_targets").update(input).eq("id", id);
   if (error) throw error;
 }

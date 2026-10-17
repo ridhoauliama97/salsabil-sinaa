@@ -1,3 +1,4 @@
+import { escapeLogicTreeTerm } from "@/lib/postgrest";
 import { supabase } from "@/lib/supabase";
 
 /**
@@ -84,7 +85,7 @@ export async function listTeachers(filters: TeacherListFilters): Promise<Teacher
     .range(from, from + pageSize - 1);
 
   if (filters.search?.trim()) {
-    const term = `%${filters.search.trim()}%`;
+    const term = `%${escapeLogicTreeTerm(filters.search.trim())}%`;
     // or(...) rather than and(...): a name, phone or title hit should match either.
     query = query.or(`full_name.ilike.${term},phone.ilike.${term},title.ilike.${term}`);
   }

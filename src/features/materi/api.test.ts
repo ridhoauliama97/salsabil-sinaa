@@ -1,9 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import {
-  fetchStudentLessonProgress,
-  listLessons,
-} from "@/features/materi/api";
+import { fetchStudentLessonProgress, listLessons } from "@/features/materi/api";
 import { supabase } from "@/lib/supabase";
 
 /**
@@ -19,7 +16,7 @@ interface Captured {
   range: { from: number; to: number } | null;
 }
 
-function stubQuery() {
+function stubQuery(options: { studentIds?: string[] } = {}) {
   const captured: Captured = { select: "", filters: {}, range: null };
   const record = (column: string, value: unknown) => {
     captured.filters[column] = value;
@@ -50,7 +47,20 @@ function stubQuery() {
       Promise.resolve(resolve({ data: [], count: 0, error: null })),
   };
 
-  vi.spyOn(supabase, "from").mockReturnValue(builder as never);
+  // The santri half of the search resolves ids first: PostgREST rejects dotted
+  // paths inside `or=()` (PGRST100), so `students.full_name` never reaches it.
+  const students = {
+    select: () => students,
+    ilike: () => students,
+    limit: () => students,
+    then: (resolve: (value: unknown) => unknown) =>
+      Promise.resolve(
+        resolve({ data: (options.studentIds ?? []).map((id) => ({ id })), error: null }),
+      ),
+  };
+
+  vi.spyOn(supabase, "from").mockImplementation(((table: string) =>
+    table === "students" ? students : builder) as never);
   return captured;
 }
 
@@ -63,12 +73,30 @@ describe("listLessons query building", () => {
     vi.restoreAllMocks();
   });
 
-  it("searches Santri name and lesson title", async () => {
-    const captured = stubQuery();
+  it("resolves Santri hits to ids and keeps the lesson title in the OR", async () => {
+    const captured = stubQuery({ studentIds: ["student-uuid-1", "student-uuid-2"] });
 
     await listLessons({ search: " iqra " });
 
-    expect(captured.filters.or).toBe("students.full_name.ilike.%iqra%,lesson_title.ilike.%iqra%");
+    expect(captured.filters.or).toBe(
+      "lesson_title.ilike.%iqra%,student_id.in.(student-uuid-1,student-uuid-2)",
+    );
+  });
+
+  it("searches the lesson title alone when no Santri matches", async () => {
+    const captured = stubQuery({ studentIds: [] });
+
+    await listLessons({ search: "iqra" });
+
+    expect(captured.filters.or).toBe("lesson_title.ilike.%iqra%");
+  });
+
+  it("blanks characters that would break the logic tree", async () => {
+    const captured = stubQuery({ studentIds: [] });
+
+    await listLessons({ search: "Rizky, S.Pd." });
+
+    expect(captured.filters.or).toBe("lesson_title.ilike.%Rizky S.Pd.%");
   });
 
   it("filters by class ids through the students embed", async () => {

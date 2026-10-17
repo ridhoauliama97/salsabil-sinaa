@@ -1,3 +1,4 @@
+import { escapeLogicTreeTerm, SEARCH_ID_LIMIT } from "@/lib/postgrest";
 import { supabase } from "@/lib/supabase";
 
 import type { AttendanceStatus } from "@/types/common";
@@ -50,7 +51,7 @@ const SELECT = `
   id, attendance_date, kind, student_id, teacher_id, class_id, halaqah_id,
   status, notes, recorded_by,
   students ( id, nis, full_name ),
-  teachers ( id, full_name ),
+  teachers!teacher_id ( id, full_name ),
   classes ( name ),
   halaqah ( name )
 `;
@@ -90,7 +91,9 @@ function toAttendanceRow(row: RawRow): AttendanceRow {
   };
 }
 
-export async function listAttendance(filters: AttendanceListFilters): Promise<AttendanceListResult> {
+export async function listAttendance(
+  filters: AttendanceListFilters,
+): Promise<AttendanceListResult> {
   const page = Math.max(filters.page ?? 1, 1);
   const pageSize = Math.min(Math.max(filters.pageSize ?? 10, 1), 100);
   const from = (page - 1) * pageSize;
@@ -116,12 +119,31 @@ export async function listAttendance(filters: AttendanceListFilters): Promise<At
   }
 
   if (filters.search?.trim()) {
-    const term = `%${filters.search.trim()}%`;
-    // First-level embeds only: a doubly-nested filter is silently ignored.
+    // PostgREST rejects dotted paths inside `or=()` (PGRST100), so the searched
+    // table is resolved to ids first and the list filters a real column.
+    const term = escapeLogicTreeTerm(filters.search.trim());
     if (filters.kind === "santri") {
-      query = query.or(`students.full_name.ilike.${term},students.nis.ilike.${term}`);
+      const { data, error } = await supabase
+        .from("students")
+        .select("id")
+        .or(`full_name.ilike.%${term}%,nis.ilike.%${term}%`)
+        .limit(SEARCH_ID_LIMIT);
+      if (error) throw error;
+
+      const ids = (data ?? []).map((row) => row.id as string);
+      if (ids.length === 0) return { rows: [], total: 0 };
+      query = query.in("student_id", ids);
     } else {
-      query = query.or(`teachers.full_name.ilike.${term}`);
+      const { data, error } = await supabase
+        .from("teachers")
+        .select("id")
+        .ilike("full_name", `%${term}%`)
+        .limit(SEARCH_ID_LIMIT);
+      if (error) throw error;
+
+      const ids = (data ?? []).map((row) => row.id as string);
+      if (ids.length === 0) return { rows: [], total: 0 };
+      query = query.in("teacher_id", ids);
     }
   }
 
@@ -185,7 +207,9 @@ export async function fetchAttendanceSubjects(params: {
           id: student?.id ?? "",
           name: student?.full_name ?? "-",
           nis: student?.nis ?? null,
-          className: student ? one<{ name: string }>(student.classes as never)?.name ?? null : null,
+          className: student
+            ? (one<{ name: string }>(student.classes as never)?.name ?? null)
+            : null,
         };
       });
     }
@@ -239,7 +263,10 @@ export async function fetchExistingAttendance(params: {
   const { data, error } = await query;
   if (error) throw error;
 
-  const bySubject = new Map<string, { id: string; status: AttendanceStatus; notes: string | null }>();
+  const bySubject = new Map<
+    string,
+    { id: string; status: AttendanceStatus; notes: string | null }
+  >();
   for (const row of data ?? []) {
     const subjectId = (row.student_id ?? row.teacher_id) as string;
     bySubject.set(subjectId, {
@@ -292,7 +319,8 @@ export async function saveAttendanceBatch(params: {
   );
 
   const { error } = await supabase.from("attendances").upsert(rows, {
-    onConflict: params.kind === "santri" ? "attendance_date,student_id" : "attendance_date,teacher_id",
+    onConflict:
+      params.kind === "santri" ? "attendance_date,student_id" : "attendance_date,teacher_id",
   });
   if (error) throw error;
 }
@@ -371,7 +399,7 @@ export async function fetchAttendanceRecap(params: {
     .select(
       `attendance_date, status, student_id, teacher_id,
        students ( id, nis, full_name ),
-       teachers ( id, full_name )`,
+       teachers!teacher_id ( id, full_name )`,
     )
     .gte("attendance_date", `${params.month}-01`)
     .lte("attendance_date", dateTo)
@@ -399,8 +427,7 @@ export async function fetchAttendanceRecap(params: {
     const name = student?.full_name ?? teacher?.full_name ?? "-";
     const nis = student?.nis ?? null;
 
-    const entry =
-      bySubject.get(subjectId) ?? { name, nis, hadir: 0, izin: 0, sakit: 0, alpha: 0 };
+    const entry = bySubject.get(subjectId) ?? { name, nis, hadir: 0, izin: 0, sakit: 0, alpha: 0 };
 
     if (row.status === "hadir") entry.hadir += 1;
     else if (row.status === "izin") entry.izin += 1;

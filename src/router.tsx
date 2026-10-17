@@ -27,6 +27,9 @@ const IMPLEMENTED_ADMIN_MODULES = new Set([
   "/admin/absensi",
   "/admin/jadwal",
   "/admin/materi",
+  "/admin/keuangan",
+  "/admin/tagihan",
+  "/admin/ppdb",
 ]);
 
 const PENDING_ADMIN_MODULES: AdminNavItem[] = FLAT_ADMIN_NAV.filter(
@@ -113,6 +116,12 @@ export const router = createBrowserRouter([
     element: <RoleGuard allow={["admin"]} />,
     children: [
       {
+        // Printable receipt for one invoice. Deliberately outside the admin
+        // layout so the printed sheet carries only the kwitansi.
+        path: "admin/tagihan/:invoiceId/kwitansi",
+        lazy: async () => ({ Component: (await import("@/pages/admin/kwitansi")).default }),
+      },
+      {
         path: "admin",
         element: <AdminLayout />,
         children: [
@@ -160,6 +169,21 @@ export const router = createBrowserRouter([
             // in §9 — see the AGENTS.md note).
             path: "materi",
             lazy: async () => ({ Component: (await import("@/pages/admin/materi")).default }),
+          },
+          {
+            // SPEC §5.11: fee types and the monthly finance recap.
+            path: "keuangan",
+            lazy: async () => ({ Component: (await import("@/pages/admin/keuangan")).default }),
+          },
+          {
+            // SPEC §5.11: invoice worklist, payments and arrears.
+            path: "tagihan",
+            lazy: async () => ({ Component: (await import("@/pages/admin/tagihan")).default }),
+          },
+          {
+            // SPEC §5.12: online admission review and conversion to santri.
+            path: "ppdb",
+            lazy: async () => ({ Component: (await import("@/pages/admin/ppdb")).default }),
           },
           {
             path: "konten",

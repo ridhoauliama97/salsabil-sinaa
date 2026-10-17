@@ -1,10 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import {
-  fetchAttendanceRecap,
-  listAttendance,
-  saveAttendanceBatch,
-} from "@/features/absensi/api";
+import { fetchAttendanceRecap, listAttendance, saveAttendanceBatch } from "@/features/absensi/api";
 import { supabase } from "@/lib/supabase";
 
 /**
@@ -22,7 +18,7 @@ interface Captured {
   upsert: { onConflict: string } | null;
 }
 
-function stubListQuery() {
+function stubListQuery(options: { studentIds?: string[]; teacherIds?: string[] } = {}) {
   const captured: Captured = { select: "", filters: {}, range: null, upsert: null };
   const record = (column: string, value: unknown) => {
     captured.filters[column] = value;
@@ -46,11 +42,28 @@ function stubListQuery() {
     eq: record,
     gte: record,
     lte: record,
+    in: record,
     then: (resolve: (value: unknown) => unknown) =>
       Promise.resolve(resolve({ data: [], count: 0, error: null })),
   };
 
-  vi.spyOn(supabase, "from").mockReturnValue(builder as never);
+  // The name/NIS half of the search resolves ids first: PostgREST rejects
+  // dotted paths inside `or=()` (PGRST100), so `students.full_name` never
+  // reaches it.
+  const resolver = (ids: string[]) => ({
+    select: () => resolver(ids),
+    or: () => resolver(ids),
+    ilike: () => resolver(ids),
+    limit: () => resolver(ids),
+    then: (resolve: (value: unknown) => unknown) =>
+      Promise.resolve(resolve({ data: ids.map((id) => ({ id })), error: null })),
+  });
+
+  vi.spyOn(supabase, "from").mockImplementation(((table: string) => {
+    if (table === "students") return resolver(options.studentIds ?? []);
+    if (table === "teachers") return resolver(options.teacherIds ?? []);
+    return builder;
+  }) as never);
   return captured;
 }
 
@@ -88,20 +101,31 @@ describe("listAttendance query building", () => {
     expect(captured.filters.status).toBe("izin");
   });
 
-  it("searches Santri name and NIS through first-level embeds", async () => {
-    const captured = stubListQuery();
+  it("resolves Santri hits to ids before filtering student_id", async () => {
+    const captured = stubListQuery({ studentIds: ["santri-uuid-1", "santri-uuid-2"] });
 
     await listAttendance({ date: "2026-10-11", kind: "santri", search: " Rizky " });
 
-    expect(captured.filters.or).toBe("students.full_name.ilike.%Rizky%,students.nis.ilike.%Rizky%");
+    expect(captured.filters.student_id).toEqual(["santri-uuid-1", "santri-uuid-2"]);
+    expect(captured.filters.or).toBeUndefined();
   });
 
-  it("searches ustadz by name through a first-level embed", async () => {
-    const captured = stubListQuery();
+  it("returns nothing when the search matches no Santri", async () => {
+    const captured = stubListQuery({ studentIds: [] });
+
+    const result = await listAttendance({ date: "2026-10-11", kind: "santri", search: "zzz" });
+
+    expect(result).toEqual({ rows: [], total: 0 });
+    expect(captured.filters.student_id).toBeUndefined();
+  });
+
+  it("resolves ustadz hits to ids before filtering teacher_id", async () => {
+    const captured = stubListQuery({ teacherIds: ["teacher-uuid-1"] });
 
     await listAttendance({ date: "2026-10-11", kind: "ustadz", search: "fauzan" });
 
-    expect(captured.filters.or).toBe("teachers.full_name.ilike.%fauzan%");
+    expect(captured.filters.teacher_id).toEqual(["teacher-uuid-1"]);
+    expect(captured.filters.or).toBeUndefined();
   });
 
   it("selects the embedded relations the row mapping depends on", async () => {
@@ -110,7 +134,10 @@ describe("listAttendance query building", () => {
     await listAttendance({ date: "2026-10-11", kind: "santri" });
 
     expect(captured.select).toContain("students ( id, nis, full_name )");
-    expect(captured.select).toContain("teachers ( id, full_name )");
+    // Two FKs point at teachers (teacher_id and recorded_by), so the embed has
+    // to name the one it means or PostgREST answers PGRST201 (verified live by
+    // `npm run db:cloud:queries`).
+    expect(captured.select).toContain("teachers!teacher_id ( id, full_name )");
     expect(captured.select).toContain("classes ( name )");
   });
 
@@ -197,12 +224,10 @@ describe("fetchAttendanceRecap", () => {
 
   it("derives the month bounds from YYYY-MM", async () => {
     const captured: { filters: Record<string, unknown> } = { filters: {} };
-    const record =
-      (op: string) =>
-      (column: string, value: unknown) => {
-        captured.filters[`${op}:${column}`] = value;
-        return builder;
-      };
+    const record = (op: string) => (column: string, value: unknown) => {
+      captured.filters[`${op}:${column}`] = value;
+      return builder;
+    };
 
     const builder = {
       select: () => builder,
@@ -223,12 +248,10 @@ describe("fetchAttendanceRecap", () => {
 
   it("is leap-year aware for February", async () => {
     const captured: { filters: Record<string, unknown> } = { filters: {} };
-    const record =
-      (op: string) =>
-      (column: string, value: unknown) => {
-        captured.filters[`${op}:${column}`] = value;
-        return builder;
-      };
+    const record = (op: string) => (column: string, value: unknown) => {
+      captured.filters[`${op}:${column}`] = value;
+      return builder;
+    };
 
     const builder = {
       select: () => builder,
