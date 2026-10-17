@@ -11,12 +11,27 @@ import type { Role } from "@/types/common";
  * Roles come from the `user_roles` table via the RLS-protected select, so a
  * user can hold several roles and revoking one takes effect on reload. They are
  * deliberately not read from `user_metadata`, which the client can tamper with.
+ *
+ * `loading` is derived from "the stored session has been read" + "the roles for
+ * this user id are known", never toggled by auth events: supabase-js emits
+ * TOKEN_REFRESHED for every auto-refresh (~hourly, on tab refocus, and for
+ * cross-tab broadcasts), and a flag flipped there had no event left to clear
+ * it — RoleGuard froze on "Memuat…" until a manual reload.
  */
 export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [session, setSession] = useState<Session | null>(null);
+  // False until the stored session has been read once; true up-front when
+  // Supabase is absent, because then there is nothing to wait for.
+  const [sessionRead, setSessionRead] = useState(!supabaseReady);
   const [roles, setRoles] = useState<Role[]>([]);
-  // Start as "not loading" when Supabase is absent, so the public site renders.
-  const [loading, setLoading] = useState(supabaseReady);
+  // Whose roles `roles` holds. Only a user id change may gate the UI again.
+  const [rolesUserId, setRolesUserId] = useState<string | null>(null);
+
+  const userId = session?.user.id ?? null;
+  // Settle = session read + (when signed in) roles resolved for this user. The
+  // guard shows "Memuat…" through both, and a same-user token refresh changes
+  // neither.
+  const loading = supabaseReady && (!sessionRead || (userId !== null && rolesUserId !== userId));
 
   useEffect(() => {
     if (!supabaseReady) return;
@@ -26,19 +41,18 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     void supabase.auth.getSession().then(({ data }) => {
       if (!active) return;
       setSession(data.session);
-      if (!data.session) setLoading(false);
+      setSessionRead(true);
     });
 
     const { data: subscription } = supabase.auth.onAuthStateChange((_event, next) => {
+      // A token refresh, cross-tab broadcast, sign-in or sign-out: the event
+      // carries the authoritative session. Roles are only refetched when the
+      // user id actually changes (see the effect below).
+      setSessionRead(true);
       setSession(next);
-      // A session arriving means the roles lookup below is about to run: keep
-      // loading true in this same state batch, otherwise RoleGuard renders
-      // once with `roles: []` and bounces the fresh sign-in to "/".
-      if (next) {
-        setLoading(true);
-      } else {
+      if (!next) {
         setRoles([]);
-        setLoading(false);
+        setRolesUserId(null);
       }
     });
 
@@ -50,17 +64,12 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   // Fetch roles whenever the signed-in user changes.
   useEffect(() => {
-    const userId = session?.user.id;
     if (!userId) {
       setRoles([]);
-      setLoading(false);
+      setRolesUserId(null);
       return;
     }
-
-    // Role lookup is pending: keep `loading` true so RoleGuard waits instead of
-    // treating `roles: []` as "unauthorized" and bouncing a fresh login back
-    // to the landing page (the redirect-to-/ bug).
-    setLoading(true);
+    if (rolesUserId === userId) return; // Known already — a refresh is not a sign-in.
 
     let active = true;
     void supabase
@@ -70,13 +79,13 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       .then(({ data }) => {
         if (!active) return;
         setRoles(((data ?? []) as { role: Role }[]).map((row) => row.role));
-        setLoading(false);
+        setRolesUserId(userId);
       });
 
     return () => {
       active = false;
     };
-  }, [session?.user.id]);
+  }, [userId, rolesUserId]);
 
   const signIn = useCallback(async (email: string, password: string) => {
     const { error } = await supabase.auth.signInWithPassword({ email, password });

@@ -74,7 +74,7 @@ Management Information System for **"Rumah Tahfiz Qur'an Salsabil Sinaa"** — a
 - Fonts are self-hosted via `@fontsource`; Plus Jakarta Sans loads eagerly from `main.tsx`, Amiri is dynamically imported by `src/lib/fonts.ts` for Arabic text (`.arabic` class, RTL).
 - **No component may import `@/content/*` directly** — go through the `@/lib/content-api` hooks. `src/content/*` is only the fallback used when `supabaseReady === false`; it holds owner-vetted short strings (see "Content limitation" below).
 - CSV exports (`src/lib/csv.ts`): write the Excel BOM as the escape `"\uFEFF"` in source (a literal BOM trips `no-irregular-whitespace`), and `escapeCell` prefixes `'` to cells starting `=`, `+`, `-`, `@` (formula injection — covered by tests).
-- Auth: `AuthProvider` keeps `loading: true` while `user_roles` resolves (a fresh sign-in used to land on `/` because `RoleGuard` saw `roles: []` mid-flight), and `/login` redirects an already-signed-in visitor. Both paths are pinned by `src/pages/login.test.tsx`.
+- Auth: `AuthProvider` **derives** `loading` from (session read, roles known for the current user id) — supabase-js fires `TOKEN_REFRESHED` ~hourly, on tab refocus and for cross-tab broadcasts, and toggling a `loading` flag on those events froze `RoleGuard` on `Memuat…` with nothing left to clear it (until a manual reload). `RoleGuard` still waits through the role lookup, so a fresh sign-in is not bounced to `/`, and `/login` redirects an already-signed-in visitor. Pinned by `src/components/auth/auth-provider.test.tsx` + `src/pages/login.test.tsx`.
 
 ## Testing, build & toolchain gotchas
 

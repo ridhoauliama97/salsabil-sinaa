@@ -8,7 +8,7 @@ export interface AuthContextValue {
   user: User | null;
   /** Roles from the `user_roles` table — never read from user metadata. */
   roles: Role[];
-  /** True until the initial session + role lookup has settled. */
+  /** True until the session read (and, for a signed-in user, the role lookup) has settled. */
   loading: boolean;
   signIn: (email: string, password: string) => Promise<void>;
   signOut: () => Promise<void>;
