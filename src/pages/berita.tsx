@@ -8,7 +8,14 @@ import { CardContent } from "@/components/ui/card";
 import { useNews, type NewsItem } from "@/lib/content-api";
 import { formatTanggal } from "@/lib/format";
 
-function NewsCard({ item }: { item: NewsItem }) {
+function NewsCard({
+  item,
+  priority = false,
+}: {
+  item: NewsItem;
+  /** First card — the largest contentful paint here, so it loads eagerly. */
+  priority?: boolean;
+}) {
   return (
     <Link
       to={`/berita/${item.slug}`}
@@ -17,7 +24,9 @@ function NewsCard({ item }: { item: NewsItem }) {
       <img
         src={item.cover ?? ""}
         alt=""
-        loading="lazy"
+        loading={priority ? "eager" : "lazy"}
+        fetchPriority={priority ? "high" : "auto"}
+        decoding="async"
         width={1200}
         height={800}
         className="aspect-[3/2] w-full object-cover"
@@ -67,7 +76,7 @@ export default function Berita() {
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {(isLoading ? Array.from({ length: 6 }, () => null) : rows).map((item, index) =>
             item ? (
-              <NewsCard key={item.id} item={item} />
+              <NewsCard key={item.id} item={item} priority={index === 0} />
             ) : (
               <Skeleton key={`skeleton-news-${index}`} className="h-72" />
             ),

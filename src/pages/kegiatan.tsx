@@ -21,7 +21,14 @@ const CATEGORY_LABELS: Record<CategoryFilter, string> = {
   ...ACTIVITY_CATEGORY_LABELS,
 };
 
-function ActivityCard({ activity }: { activity: ActivityItem }) {
+function ActivityCard({
+  activity,
+  priority = false,
+}: {
+  activity: ActivityItem;
+  /** First card — the largest contentful paint here, so it loads eagerly. */
+  priority?: boolean;
+}) {
   return (
     <Link
       to={`/kegiatan/${activity.slug}`}
@@ -31,7 +38,9 @@ function ActivityCard({ activity }: { activity: ActivityItem }) {
         <img
           src={activity.cover ?? ""}
           alt=""
-          loading="lazy"
+          loading={priority ? "eager" : "lazy"}
+          fetchPriority={priority ? "high" : "auto"}
+          decoding="async"
           width={1200}
           height={800}
           className="aspect-[3/2] w-full object-cover"
@@ -114,7 +123,7 @@ export default function Kegiatan() {
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {(isLoading ? Array.from({ length: 6 }, () => null) : filtered).map((activity, index) =>
             activity ? (
-              <ActivityCard key={activity.id} activity={activity} />
+              <ActivityCard key={activity.id} activity={activity} priority={index === 0} />
             ) : (
               <Skeleton key={`skeleton-activity-${index}`} className="h-72" />
             ),
