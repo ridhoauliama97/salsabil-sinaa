@@ -8,16 +8,16 @@ Management Information System for **"Rumah Tahfiz Qur'an Salsabil Sinaa"** — a
 
 ## Current state & gate (read first)
 
-- Steps 1–6 are **done**: design system + shared components, the nine public pages (reading the Supabase content tables), auth + roles, and the admin modules Dashboard, Data Santri, Data Ustadz, Unit & Kelas, Halaqah, Hafalan, Absensi, Jadwal, Materi MDA/TPA, Keuangan (SPP), Tagihan (+ cetak kwitansi) and PPDB.
-- **Step 7 (Pengumuman + Konten + Tahun Ajaran/Pengguna/Pengaturan/Log) is next. Do not start a delivery step until the owner asks.**
-- Unbuilt routes render `src/pages/segera.tsx`: `/admin/pengumuman`, `/admin/tahun-ajaran`, `/admin/pengguna`, `/admin/pengaturan`, `/admin/log-aktivitas`. The `/admin/konten/*` per-tab pages list the fields they will own (Step 7).
+- Steps 1–7 are **done**: design system + shared components, the nine public pages (reading the Supabase content tables), auth + roles, the admin modules Dashboard, Data Santri, Data Ustadz, Unit & Kelas, Halaqah, Hafalan, Absensi, Jadwal, Materi MDA/TPA, Keuangan (SPP), Tagihan (+ cetak kwitansi), PPDB — and the Step 7 modules Pengumuman, Konten Website (overview + one editor per public tab + pesan masuk inbox), Tahun Ajaran, Pengguna, Pengaturan, Log Aktivitas. Every admin route is real: `src/pages/segera.tsx` and the `konten-modul` placeholder are deleted.
+- **Step 8 (`#8` perf/a11y pass) is next. Do not start a delivery step until the owner asks.**
 - Step 6 decisions (do not re-litigate): a payment proof stores the **storage object path** in `payments.proof_url` (private `payment-proofs` bucket, read through a 1-hour signed URL — never a persisted public URL); the receipt page `/admin/tagihan/:invoiceId/kwitansi` is a sibling of `AdminLayout` so it prints without chrome; a unit-bound fee type bills only its own unit; invoice generation is idempotent on `(student_id, fee_type_id, period)`; PPDB → Santri conversion rejects a second run (`admissions.student_id`).
-- **Module anatomy to copy** (`santri` and `ustadz` are the reference modules): `src/features/<module>/{api,schema,hooks}.ts` + `*-form.tsx`, `create-*-dialog.tsx`, `*-detail.tsx`, a page in `src/pages/admin/`, colocated `*.test.ts(x)`, and a real route in `src/router.tsx` (add the path to `IMPLEMENTED_ADMIN_MODULES`).
-- **Database:** 19 migrations (`supabase/migrations/0001–0019`; 33 tables, RLS on all), seeds `0012` + `0014–0016` + `0019` (fee types, two months of SPP invoices, mixed payments, a fourth PPDB applicant), `0017_public_site_stats.sql` (the aggregate RPC that feeds Beranda) and `0018_admissions_conversion.sql` (`admissions.student_id`, so PPDB → Santri conversion stays idempotent). All 19 are applied to the cloud project `krnzemnhialpyefqyzfh`; apply new ones with `npm run db:push`.
+- Step 7 decisions (do not re-litigate): Pengaturan owns the school identity columns (name/short_name/tagline/logo/bank) while the Kontak content tab owns the other `school_settings` columns — each editor updates only its own columns, so the two screens never fight over the row. Academic-year activation is atomic through the `activate_academic_year(uuid)` RPC + partial unique index `academic_years_one_active_idx`. `profiles.is_active = false` removes every role (RLS via `has_role()`), and `AuthProvider` additionally signs the account out on its next load. `profiles_admin_update` (0024) lets an admin edit another profile — without it, RLS matched 0 rows and admin edits silently no-opped. Every content mutation also invalidates the public `["content"]` query key so the site never serves a stale page. Uploaded content pictures go to the public `website-images` bucket (0025), news/kegiatan covers and gallery photos alike.
+- **Module anatomy to copy** (`santri` and `ustadz` are the reference modules): `src/features/<module>/{api,schema,hooks}.ts` + `*-form.tsx`, `create-*-dialog.tsx`, `*-detail.tsx`, a page in `src/pages/admin/`, colocated `*.test.ts(x)`, and a real route in `src/router.tsx`. Konten Website is a tree — `src/features/konten/*` + `src/pages/admin/konten/*` (overview + one page per public navbar tab); `router.tsx` maps tab → page through its `CONTENT_PAGES` record and **throws at startup** if a `PUBLIC_NAV_LINKS` tab has no page, so add a page whenever a navbar tab is added.
+- **Database:** 25 migrations (`supabase/migrations/0001–0025`), RLS on every table, seeds `0012` + `0014–0016` + `0019` (fee types, two months of SPP invoices, mixed payments, a fourth PPDB applicant) + `0023` (Step 7 content, announcements, academic years, contact messages), `0017_public_site_stats.sql` (the aggregate RPC that feeds Beranda), `0018_admissions_conversion.sql` (`admissions.student_id`, so PPDB → Santri conversion stays idempotent), `0022_branding_storage.sql` (public `branding` bucket for the logo) and `0025_website_images_storage.sql` (public `website-images` bucket). All 25 are applied to the cloud project `krnzemnhialpyefqyzfh`; apply new ones with `npm run db:push`.
 - **Seeds are self-checking:** every seed migration ends with a `do $$ … raise exception … $$` block so a bad join key fails the migration instead of silently seeding zero rows. Keep that pattern.
 - **Deploy:** Vercel project `salsabil-sinna` — every push to `main` auto-deploys (`vercel --prod --yes` from the CLI). `vercel.json` carries the SPA rewrite (`/(.*)` → `/index.html`). Build-time env `VITE_SUPABASE_URL` + `VITE_SUPABASE_PUBLISHABLE_KEY` are set in Vercel; the Vercel↔Supabase Storage link also injects server-only `STORAGE_*` vars into local `.env.local` — never rename the client vars to those names. Web Analytics still needs one dashboard toggle (Project → Web Analytics → Enable). The deployable is the static `vite build` output — Vercel serves it as-is, there is no server-side component.
 - **Cloud accounts:** `npm run user:create -- --email <email> --role <admin|ustadz|wali_santri> --name "<Nama>"` targets the linked cloud project. Idempotent; password via `SMIS_NEW_PASSWORD` or `--password-stdin`; use real, individual addresses and never a shared dev password.
-- **Open issues** on `ridhoauliama97/salsabil-sinaa`: #1 pgTAP for seeds (parked — this workflow has no local stack), #2 live cloud probes (list shapes pass via `db:cloud:queries`; auth pass pending), #3 e2e for Step 5, **#4 known bug — Hafalan's halaqah filter only lists halaqahs present in current data**, #7 Step 7, #8 Step 8 perf/a11y, #9 real school logo (currently the placeholder `public/logo.svg`; swap `LOGO_SRC` in `src/components/shared/logo.tsx`).
+- **Open issues** on `ridhoauliama97/salsabil-sinaa`: #1 pgTAP for seeds (parked — this workflow has no local stack), #2 live cloud probes (list shapes pass via `db:cloud:queries`; auth pass pending), #3 e2e for Step 5, **#4 known bug — Hafalan's halaqah filter only lists halaqahs present in current data**, #8 Step 8 perf/a11y, #9 real school logo (the mechanism is ready: upload it in Pengaturan and the DB URL wins over the bundled placeholder; the issue closes once the owner supplies the file).
 - `../salsabil-sinaa.zip` is a discarded prototype — **do not copy code from it**. Decisions already made (do not re-litigate): fresh Vite scaffold; ESLint + Prettier + Vitest.
 - Supabase agent skills are installed under `.agents/skills/`; load `supabase-postgres-best-practices` before writing migrations or RLS policies.
 
@@ -32,7 +32,7 @@ Management Information System for **"Rumah Tahfiz Qur'an Salsabil Sinaa"** — a
 | all app gates            | `npm run verify` = lint → typecheck → test → build                                      |
 | push migrations to cloud | `npm run db:push`                                                                       |
 | cloud project probe      | `npm run db:cloud:check` (+ `SMIS_ADMIN_EMAIL`/`SMIS_ADMIN_PASSWORD` for the auth pass) |
-| cloud query-shape probe  | `npm run db:cloud:queries` (replays every list query against the linked project)        |
+| cloud query-shape probe  | `npm run db:cloud:queries` (replays every query shape against the linked project)       |
 | create login account     | `npm run user:create -- …`                                                              |
 | add a shadcn component   | `npx shadcn@2.10.0 add <name>`                                                          |
 
@@ -41,10 +41,12 @@ Management Information System for **"Rumah Tahfiz Qur'an Salsabil Sinaa"** — a
 - Supabase CLI is pinned as a devDependency — prefer the `npm run db:*` scripts over `npx supabase@latest`, which can drift and re-download the binary.
 - After `shadcn add sonner`, re-check `src/components/ui/sonner.tsx`: upstream imports `next-themes`, ours has been rewritten to read the local `ThemeProvider`.
 - Optional browser check of the Santri list query (needs `pip install playwright` + the dev server). Run it after changing an admin list query:
+
   ```bash
   python "C:/Users/Hexoda/.agents/skills/webapp-testing/scripts/with_server.py" \
     --server "npm run dev -- --port 5199" --port 5199 -- python scripts/e2e-santri.py
   ```
+
   Port 5173 is not free on this machine (another app holds it), so always pass `--port 5199` — otherwise `with_server.py` reports "ready" against the wrong app. The script proved the `classes.units.code` filter was a silent no-op that no unit/type test could see. The admin layout has its own search box, so it targets the table's `Cari santri…` input, not `input[type="search"]`.
 
 ## Supabase / PostgREST / SQL gotchas
@@ -74,7 +76,7 @@ Management Information System for **"Rumah Tahfiz Qur'an Salsabil Sinaa"** — a
 - Fonts are self-hosted via `@fontsource`; Plus Jakarta Sans loads eagerly from `main.tsx`, Amiri is dynamically imported by `src/lib/fonts.ts` for Arabic text (`.arabic` class, RTL).
 - **No component may import `@/content/*` directly** — go through the `@/lib/content-api` hooks. `src/content/*` is only the fallback used when `supabaseReady === false`; it holds owner-vetted short strings (see "Content limitation" below).
 - CSV exports (`src/lib/csv.ts`): write the Excel BOM as the escape `"\uFEFF"` in source (a literal BOM trips `no-irregular-whitespace`), and `escapeCell` prefixes `'` to cells starting `=`, `+`, `-`, `@` (formula injection — covered by tests).
-- Auth: `AuthProvider` **derives** `loading` from (session read, roles known for the current user id) — supabase-js fires `TOKEN_REFRESHED` ~hourly, on tab refocus and for cross-tab broadcasts, and toggling a `loading` flag on those events froze `RoleGuard` on `Memuat…` with nothing left to clear it (until a manual reload). `RoleGuard` still waits through the role lookup, so a fresh sign-in is not bounced to `/`, and `/login` redirects an already-signed-in visitor. Pinned by `src/components/auth/auth-provider.test.tsx` + `src/pages/login.test.tsx`.
+- Auth: `AuthProvider` **derives** `loading` from (session read, roles + `profiles.is_active` known for the current user id) — supabase-js fires `TOKEN_REFRESHED` ~hourly, on tab refocus and for cross-tab broadcasts, and toggling a `loading` flag on those events froze `RoleGuard` on `Memuat…` with nothing left to clear it (until a manual reload). `RoleGuard` still waits through the role lookup, so a fresh sign-in is not bounced to `/`, and `/login` redirects an already-signed-in visitor. Pinned by `src/components/auth/auth-provider.test.tsx` + `src/pages/login.test.tsx`.
 
 ## Testing, build & toolchain gotchas
 
@@ -107,7 +109,7 @@ Authoring long-form Indonesian prose here has repeatedly produced corrupted outp
 
 - Keep seed content to short strings: labels, noun phrases, bullet lists.
 - `Testimonial` is modelled as `highlight`, not `quote`, for this reason.
-- Longer copy belongs in the admin content module (Step 7) or comes from the owner.
+- Longer copy belongs in the admin `/admin/konten/*` module (built in Step 7) or comes from the owner.
 - After editing anything under `src/content/`, scan before trusting it:
   `rg -n --pcre2 '[\x{0590}-\x{05FF}\x{2E80}-\x{9FFF}\x{0400}-\x{04FF}]|slice\(0, *0\)' src/content/`
   must return no matches.
