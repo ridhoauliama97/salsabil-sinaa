@@ -209,21 +209,29 @@ export interface SetoranStudentOption {
   halaqahName: string | null;
 }
 
-/** Everything the setoran form needs: Santri aktif, their halaqah and the ustadz list. */
+/** Everything the setoran form and the page filters need: Santri, ustadz, halaqah. */
 export async function fetchSetoranFormOptions(): Promise<{
   students: SetoranStudentOption[];
   teachers: { id: string; full_name: string }[];
+  /**
+   * Every active halaqah, straight from the table. The page filters must list
+   * all of them (issue #4): deriving the list from student memberships or from
+   * the month's recap rows hides halaqah with no members or no setoran yet —
+   * exactly the ones a filter needs to reach.
+   */
+  halaqah: { id: string; name: string }[];
 }> {
-  const [students, teachers] = await Promise.all([
+  const [students, teachers, halaqah] = await Promise.all([
     supabase
       .from("students")
       .select("id, nis, full_name, halaqah_members!inner ( halaqah_id, halaqah ( id, name ) )")
       .eq("status", "aktif")
       .order("full_name"),
     supabase.from("teachers").select("id, full_name").eq("is_active", true).order("full_name"),
+    supabase.from("halaqah").select("id, name").eq("is_active", true).order("name"),
   ]);
 
-  for (const result of [students, teachers]) {
+  for (const result of [students, teachers, halaqah]) {
     if (result.error) throw result.error;
   }
 
@@ -248,6 +256,10 @@ export async function fetchSetoranFormOptions(): Promise<{
     teachers: (teachers.data ?? []).map((row) => ({
       id: row.id as string,
       full_name: row.full_name as string,
+    })),
+    halaqah: (halaqah.data ?? []).map((row) => ({
+      id: row.id as string,
+      name: row.name as string,
     })),
   };
 }

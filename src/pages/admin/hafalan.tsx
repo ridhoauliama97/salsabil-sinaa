@@ -285,13 +285,11 @@ function SetoranTab() {
               </SelectTrigger>
               <SelectContent>
                 <SelectItem value={ALL}>Semua halaqah</SelectItem>
-                {(options?.students ?? []).length > 0
-                  ? halaqahOptions(options?.students ?? []).map((halaqah) => (
-                      <SelectItem key={halaqah.id} value={halaqah.id}>
-                        {halaqah.name}
-                      </SelectItem>
-                    ))
-                  : null}
+                {(options?.halaqah ?? []).map((halaqah) => (
+                  <SelectItem key={halaqah.id} value={halaqah.id}>
+                    {halaqah.name}
+                  </SelectItem>
+                ))}
               </SelectContent>
             </Select>
           </div>
@@ -466,19 +464,6 @@ function SetoranTab() {
   );
 }
 
-/** Distinct halaqah list derived from the form options (student → halaqah). */
-function halaqahOptions(
-  students: { halaqahId: string | null; halaqahName: string | null }[],
-): { id: string; name: string }[] {
-  const seen = new Map<string, string>();
-  for (const student of students) {
-    if (student.halaqahId && student.halaqahName) {
-      seen.set(student.halaqahId, student.halaqahName);
-    }
-  }
-  return [...seen.entries()].map(([id, name]) => ({ id, name }));
-}
-
 // ---------------------------------------------------------------------------
 // Tab 2: Progres Santri
 // ---------------------------------------------------------------------------
@@ -538,14 +523,14 @@ function RekapTab() {
   );
   const [halaqahId, setHalaqahId] = useState<string>(ALL);
 
+  // The filter lists every active halaqah from the table (issue #4): deriving
+  // it from the month's recap rows would hide halaqah with no setoran yet —
+  // exactly the rows a filter needs to reach.
+  const { data: options } = useSetoranFormOptions();
+
   const { data, isLoading, isError, error, refetch } = useHalaqahRecap(
     month,
     halaqahId === ALL ? undefined : halaqahId,
-  );
-
-  const halaqahs = useMemo(
-    () => (data ?? []).map((row) => ({ id: row.halaqahId, name: row.halaqahName })),
-    [data],
   );
 
   const handleExport = async () => {
@@ -651,7 +636,7 @@ function RekapTab() {
             </SelectTrigger>
             <SelectContent>
               <SelectItem value={ALL}>Semua halaqah</SelectItem>
-              {halaqahs.map((halaqah) => (
+              {options?.halaqah.map((halaqah) => (
                 <SelectItem key={halaqah.id} value={halaqah.id}>
                   {halaqah.name}
                 </SelectItem>
