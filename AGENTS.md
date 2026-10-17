@@ -15,9 +15,9 @@ Management Information System for **"Rumah Tahfiz Qur'an Salsabil Sinaa"** — a
 - **Module anatomy to copy** (`santri` and `ustadz` are the reference modules): `src/features/<module>/{api,schema,hooks}.ts` + `*-form.tsx`, `create-*-dialog.tsx`, `*-detail.tsx`, a page in `src/pages/admin/`, colocated `*.test.ts(x)`, and a real route in `src/router.tsx` (add the path to `IMPLEMENTED_ADMIN_MODULES`).
 - **Database:** 19 migrations (`supabase/migrations/0001–0019`; 33 tables, RLS on all), seeds `0012` + `0014–0016` + `0019` (fee types, two months of SPP invoices, mixed payments, a fourth PPDB applicant), `0017_public_site_stats.sql` (the aggregate RPC that feeds Beranda) and `0018_admissions_conversion.sql` (`admissions.student_id`, so PPDB → Santri conversion stays idempotent). All 19 are applied to the cloud project `krnzemnhialpyefqyzfh`; apply new ones with `npm run db:push`.
 - **Seeds are self-checking:** every seed migration ends with a `do $$ … raise exception … $$` block so a bad join key fails the migration instead of silently seeding zero rows. Keep that pattern.
-- **Deploy:** Vercel project `salsabil-sinna` — every push to `main` auto-deploys (`vercel --prod --yes` from the CLI). `vercel.json` carries the SPA rewrite (`/(.*)` → `/index.html`). Build-time env `VITE_SUPABASE_URL` + `VITE_SUPABASE_PUBLISHABLE_KEY` are set in Vercel; the Vercel↔Supabase Storage link also injects server-only `STORAGE_*` vars into local `.env.local` — never rename the client vars to those names. Web Analytics still needs one dashboard toggle (Project → Web Analytics → Enable).
-- **Cloud accounts:** `npm run user:create -- --email <email> --role <admin|ustadz|wali_santri> --name "<Nama>"` targets the linked cloud project by default (`--local` for the stack). Idempotent; password via `SMIS_NEW_PASSWORD` or `--password-stdin`; use real, individual addresses and never the local dev password.
-- **Open issues** on `ridhoauliama97/salsabil-sinaa`: #1 pgTAP for seeds, #2 live cloud probes, #3 e2e for Step 5, **#4 known bug — Hafalan's halaqah filter only lists halaqahs present in current data**, #6 Step 6, #7 Step 7, #8 Step 8 perf/a11y, #9 real school logo (currently the placeholder `public/logo.svg`; swap `LOGO_SRC` in `src/components/shared/logo.tsx`).
+- **Deploy:** Vercel project `salsabil-sinna` — every push to `main` auto-deploys (`vercel --prod --yes` from the CLI). `vercel.json` carries the SPA rewrite (`/(.*)` → `/index.html`). Build-time env `VITE_SUPABASE_URL` + `VITE_SUPABASE_PUBLISHABLE_KEY` are set in Vercel; the Vercel↔Supabase Storage link also injects server-only `STORAGE_*` vars into local `.env.local` — never rename the client vars to those names. Web Analytics still needs one dashboard toggle (Project → Web Analytics → Enable). The deployable is the static `vite build` output — Vercel serves it as-is, there is no server-side component.
+- **Cloud accounts:** `npm run user:create -- --email <email> --role <admin|ustadz|wali_santri> --name "<Nama>"` targets the linked cloud project. Idempotent; password via `SMIS_NEW_PASSWORD` or `--password-stdin`; use real, individual addresses and never a shared dev password.
+- **Open issues** on `ridhoauliama97/salsabil-sinaa`: #1 pgTAP for seeds (parked — this workflow has no local stack), #2 live cloud probes, #3 e2e for Step 5, **#4 known bug — Hafalan's halaqah filter only lists halaqahs present in current data**, #6 Step 6, #7 Step 7, #8 Step 8 perf/a11y, #9 real school logo (currently the placeholder `public/logo.svg`; swap `LOGO_SRC` in `src/components/shared/logo.tsx`).
 - `../salsabil-sinaa.zip` is a discarded prototype — **do not copy code from it**. Decisions already made (do not re-litigate): fresh Vite scaffold; ESLint + Prettier + Vitest.
 - Supabase agent skills are installed under `.agents/skills/`; load `supabase-postgres-best-practices` before writing migrations or RLS policies.
 
@@ -30,8 +30,6 @@ Management Information System for **"Rumah Tahfiz Qur'an Salsabil Sinaa"** — a
 | lint / format            | `npm run lint` · `npm run format:check` (fix: `lint:fix`, `format`)                     |
 | tests                    | `npm test` (single run) · `npm run test:watch` · `npm run test -- <file>`               |
 | all app gates            | `npm run verify` = lint → typecheck → test → build                                      |
-| app gates + pgTAP        | `npm run verify:all` (skips the DB phase, exit 0, when `127.0.0.1:54322` is down)       |
-| local Supabase stack     | `npm run db:start` / `db:stop` / `db:reset` / `db:test` / `db:status`                   |
 | push migrations to cloud | `npm run db:push`                                                                       |
 | cloud project probe      | `npm run db:cloud:check` (+ `SMIS_ADMIN_EMAIL`/`SMIS_ADMIN_PASSWORD` for the auth pass) |
 | cloud query-shape probe  | `npm run db:cloud:queries` (replays every list query against the linked project)        |
@@ -42,13 +40,12 @@ Management Information System for **"Rumah Tahfiz Qur'an Salsabil Sinaa"** — a
 - `npm run db:cloud:queries` is the only check that catches request shapes PostgREST refuses at runtime — unit tests pin strings, not acceptance. The Materi search, the old Tagihan search and the Absensi list were all broken against the live project while lint, typecheck, tests and build stayed green. Run it (anon key from `.env`) after touching any `api.ts` query.
 - Supabase CLI is pinned as a devDependency — prefer the `npm run db:*` scripts over `npx supabase@latest`, which can drift and re-download the binary.
 - After `shadcn add sonner`, re-check `src/components/ui/sonner.tsx`: upstream imports `next-themes`, ours has been rewritten to read the local `ThemeProvider`.
-- Optional browser check of the Santri list query (needs `pip install playwright` + running stack). Run it after changing an admin list query:
+- Optional browser check of the Santri list query (needs `pip install playwright` + the dev server). Run it after changing an admin list query:
   ```bash
   python "C:/Users/Hexoda/.agents/skills/webapp-testing/scripts/with_server.py" \
     --server "npm run dev -- --port 5199" --port 5199 -- python scripts/e2e-santri.py
   ```
   Port 5173 is not free on this machine (another app holds it), so always pass `--port 5199` — otherwise `with_server.py` reports "ready" against the wrong app. The script proved the `classes.units.code` filter was a silent no-op that no unit/type test could see. The admin layout has its own search box, so it targets the table's `Cari santri…` input, not `input[type="search"]`.
-- After `npm run db:reset` the local account `admin@salsabil.test` is gone (nothing in a migration creates it). Re-create it with `SMIS_NEW_PASSWORD=… npm run user:create -- --local --email admin@salsabil.test --role admin`.
 
 ## Supabase / PostgREST / SQL gotchas
 
@@ -60,8 +57,7 @@ Management Information System for **"Rumah Tahfiz Qur'an Salsabil Sinaa"** — a
 - **Every embedded relation comes back as an array, nested ones included** (`classes.units` is `[…]`). Normalise with the local `one()` helper in each `api.ts` instead of casting.
 - `supabase` is intentionally `SupabaseClient` without generated `Database` types (columns are `any`), so map rows explicitly in `api.ts`.
 - `anon` (publishable key) legitimately gets `200 []` for `students`, `guardians`, `halaqah`, `invoices`, `audit_logs` — that is RLS working. Only `PGRST205` means a table is missing. Do not loosen RLS to "fix" it; verify with a signed-in session via `npm run db:cloud:check` with credentials.
-- **Verify migrations against the real Supabase stack**, not a plain Postgres container: `auth.users`, `auth.uid()` and the `anon`/`authenticated` roles only exist there. Loop: `npm run db:start` → `db:reset` → `db:test`.
-- pgTAP: `throws_ok` compares the **SQLSTATE** — pass `'23514'`, not `'check_violation'`. `select plan(N)` must match the assertion count exactly. `supabase/tests/database/schema_test.sql` pins every schema bug found so far (schedule conflicts, invoice status, audit append-only, `anon` isolation); run it after any migration change.
+- **Cloud is the only environment** — there is no local Supabase stack to rehearse in. Validate a migration by pushing it (`npm run db:push`): `auth.users`, `auth.uid()` and the `anon`/`authenticated` roles exist only on the real stack, and every seed ends in a self-check block that raises instead of seeding zero rows. Follow up with `npm run db:cloud:check` and, after touching a list query, `npm run db:cloud:queries`.
 - Raw `insert into auth.users` needs two extras (both handled by `scripts/create-user.mjs`): an `auth.identities` row (GoTrue looks it up on sign-in; missing → `500 Database error querying schema`) and `confirmation_token` / `recovery_token` / `email_change_token_new` / `email_change` set to `''`, not NULL (GoTrue scans them into Go strings → `converting NULL to string is unsupported`).
 - Seed SQL: `time` literals in a `VALUES` list infer as `text` — cast `::time` when comparing or inserting into a `time` column (SQLSTATE 42883 / 42804; only the real `db:push` caught this).
 - Seed SQL: `row_number()` and `count()` return `bigint`, and Postgres has no `date + bigint` operator (SQLSTATE 42883) — cast the arithmetic, e.g. `base_date + (rn % 5 + 3)::int`.
@@ -95,7 +91,7 @@ Management Information System for **"Rumah Tahfiz Qur'an Salsabil Sinaa"** — a
 - Env: only `VITE_SUPABASE_URL` plus `VITE_SUPABASE_PUBLISHABLE_KEY` (preferred) or legacy `VITE_SUPABASE_ANON_KEY`. `.env` (gitignored) holds the cloud/production project; `.env.example` is the committed template. Vite loads `.env` in every mode including `build`, so a deploy must supply these as build-time env vars. Gate every Supabase feature on `supabaseReady` so the app still boots without credentials.
 - **Never put `NODE_ENV` in `.env`** — Vite honours it, and `NODE_ENV=development` makes `npm run build` a development build (vendor chunk 303 → 497 kB, gzip 96 → 153 kB), blowing SPEC §7's budgets.
 - Port 5173 is not available on this machine (another app holds it); the dev server binds all interfaces (`server.host = true`) and silently takes the next free port. Pass an explicit port for browser automation (`--port 5199` for the e2e script).
-- Shell is Git Bash (MSYS): it rewrites `/tmp/...` arguments into Windows paths — export `MSYS_NO_PATHCONV=1` before passing such paths to `docker exec`. `UID` is read-only in this shell; use another variable name for UUIDs.
+- Shell is Git Bash (MSYS): it rewrites `/tmp/...` arguments into Windows paths — export `MSYS_NO_PATHCONV=1` when a tool must receive the literal path. `UID` is read-only in this shell; use another variable name for UUIDs.
 
 ## Conventions
 
