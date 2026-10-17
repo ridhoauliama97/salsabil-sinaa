@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { Link, NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
 import { Bell, LogOut, Menu, PanelLeftClose, PanelLeftOpen, User } from "lucide-react";
 
@@ -70,6 +70,7 @@ function SidebarNav({ onNavigate }: { onNavigate?: () => void }) {
  */
 export function AdminLayout({ onGlobalSearch }: AdminLayoutProps) {
   const [drawerOpen, setDrawerOpen] = useState(false);
+  const drawerButtonRef = useRef<HTMLButtonElement>(null);
   const [collapsed, setCollapsed] = useState(false);
   const [search, setSearch] = useState("");
   const location = useLocation();
@@ -182,7 +183,16 @@ export function AdminLayout({ onGlobalSearch }: AdminLayoutProps) {
       <div className="flex min-w-0 flex-col">
         <header className="sticky top-0 z-30 flex h-16 items-center gap-2 border-b bg-background/95 px-4 backdrop-blur">
           <Sheet open={drawerOpen} onOpenChange={setDrawerOpen}>
-            <SheetContent side="left" className="flex w-72 flex-col p-0 lg:hidden">
+            <SheetContent
+              side="left"
+              className="flex w-72 flex-col p-0 lg:hidden"
+              // Keyboard users must land back on the button they opened the
+              // drawer with — there is no Radix trigger to restore focus to.
+              onCloseAutoFocus={(event) => {
+                event.preventDefault();
+                drawerButtonRef.current?.focus();
+              }}
+            >
               <SheetHeader className="border-b px-4 py-4 text-left">
                 <SheetTitle className="text-base font-extrabold text-primary">
                   Salsabil Sinaa
@@ -193,11 +203,14 @@ export function AdminLayout({ onGlobalSearch }: AdminLayoutProps) {
           </Sheet>
 
           <Button
+            ref={drawerButtonRef}
             variant="ghost"
             size="icon"
             className="lg:hidden"
             onClick={() => setDrawerOpen(true)}
             aria-label="Buka menu admin"
+            aria-haspopup="dialog"
+            aria-expanded={drawerOpen}
           >
             <Menu className="h-5 w-5" />
           </Button>
@@ -276,7 +289,7 @@ export function AdminLayout({ onGlobalSearch }: AdminLayoutProps) {
           <Breadcrumbs items={crumbs} />
         </div>
 
-        <main id="konten-utama" className="flex-1 p-4 lg:p-6">
+        <main id="konten-utama" className="flex-1 p-4 lg:p-6" tabIndex={-1}>
           <Outlet />
         </main>
       </div>

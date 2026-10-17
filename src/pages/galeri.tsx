@@ -16,7 +16,16 @@ const TONE_CLASS: Record<number, string> = {
   3: "saturate-[1.1]",
 };
 
-function GalleryTile({ item, onOpen }: { item: GalleryItem; onOpen: (item: GalleryItem) => void }) {
+function GalleryTile({
+  item,
+  onOpen,
+  priority = false,
+}: {
+  item: GalleryItem;
+  onOpen: (item: GalleryItem) => void;
+  /** First tile — the largest contentful paint here, so it loads eagerly. */
+  priority?: boolean;
+}) {
   return (
     <button
       type="button"
@@ -30,7 +39,9 @@ function GalleryTile({ item, onOpen }: { item: GalleryItem; onOpen: (item: Galle
       <img
         src={item.image ?? ""}
         alt=""
-        loading="lazy"
+        loading={priority ? "eager" : "lazy"}
+        fetchPriority={priority ? "high" : "auto"}
+        decoding="async"
         width={1200}
         height={900}
         className="aspect-[4/3] w-full object-cover transition-transform duration-300 group-hover:scale-[1.02]"
@@ -75,7 +86,12 @@ export default function Galeri() {
         <div className="columns-2 gap-4 sm:columns-3 lg:columns-4 [&>*]:mb-4">
           {columns.map((item, index) =>
             item ? (
-              <GalleryTile key={item.id} item={item as GalleryItem} onOpen={setOpen} />
+              <GalleryTile
+                key={item.id}
+                item={item as GalleryItem}
+                onOpen={setOpen}
+                priority={index === 0}
+              />
             ) : (
               <Skeleton key={`skeleton-gallery-${index}`} className="h-48 w-full" />
             ),

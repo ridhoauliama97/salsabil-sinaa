@@ -4,6 +4,7 @@ import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { PUBLIC_NAV_LINKS } from "@/lib/site";
 import { cn } from "@/lib/utils";
+import type { RefObject } from "react";
 
 /**
  * Mobile navigation drawer. Radix's dialog primitives are heavy and only small
@@ -11,7 +12,16 @@ import { cn } from "@/lib/utils";
  * idle and mounted on the first tap (SPEC §7). It stays mounted afterwards so
  * the close animation keeps playing.
  */
-export function MobileNav({ open, onClose }: { open: boolean; onClose: () => void }) {
+export function MobileNav({
+  open,
+  onClose,
+  triggerRef,
+}: {
+  open: boolean;
+  onClose: () => void;
+  /** The eager hamburger button, which Radix cannot find on its own. */
+  triggerRef: RefObject<HTMLButtonElement | null>;
+}) {
   return (
     <Sheet
       open={open}
@@ -19,7 +29,16 @@ export function MobileNav({ open, onClose }: { open: boolean; onClose: () => voi
         if (!next) onClose();
       }}
     >
-      <SheetContent side="right" className="w-72">
+      <SheetContent
+        side="right"
+        className="w-72"
+        // Keyboard users must land back on the button they opened the drawer
+        // with — there is no Radix trigger to restore focus to.
+        onCloseAutoFocus={(event) => {
+          event.preventDefault();
+          triggerRef.current?.focus();
+        }}
+      >
         <SheetHeader>
           <SheetTitle className="text-left">Menu</SheetTitle>
         </SheetHeader>

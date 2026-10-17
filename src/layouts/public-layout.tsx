@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useState } from "react";
+import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import { Link, NavLink, Outlet } from "react-router-dom";
 import { Menu } from "lucide-react";
 
@@ -24,6 +24,7 @@ const MobileNav = lazy(() =>
 export function PublicLayout() {
   const [navLoaded, setNavLoaded] = useState(false);
   const [navOpen, setNavOpen] = useState(false);
+  const navButtonRef = useRef<HTMLButtonElement>(null);
 
   // Warm the drawer chunk once the page is idle: the first tap then opens
   // without waiting on the network, while the chunk stays off the critical path.
@@ -80,6 +81,7 @@ export function PublicLayout() {
             </Button>
 
             <Button
+              ref={navButtonRef}
               variant="ghost"
               size="icon"
               className="lg:hidden"
@@ -96,14 +98,18 @@ export function PublicLayout() {
 
             {navLoaded ? (
               <Suspense fallback={null}>
-                <MobileNav open={navOpen} onClose={() => setNavOpen(false)} />
+                <MobileNav
+                  open={navOpen}
+                  onClose={() => setNavOpen(false)}
+                  triggerRef={navButtonRef}
+                />
               </Suspense>
             ) : null}
           </div>
         </div>
       </header>
 
-      <main id="konten-utama" className="flex-1">
+      <main id="konten-utama" className="flex-1" tabIndex={-1}>
         <Outlet />
       </main>
 

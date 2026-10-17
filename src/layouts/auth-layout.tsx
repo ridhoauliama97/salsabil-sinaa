@@ -31,7 +31,7 @@ export function AuthLayout() {
         <ThemeToggle />
       </div>
 
-      <main id="konten-utama" className="flex items-center justify-center px-4 py-16">
+      <main id="konten-utama" className="flex items-center justify-center px-4 py-16" tabIndex={-1}>
         <div className="w-full max-w-sm">
           <Link to="/" className="mb-8 inline-flex rounded-md" aria-label="Kembali ke beranda">
             <Logo size={44} />
