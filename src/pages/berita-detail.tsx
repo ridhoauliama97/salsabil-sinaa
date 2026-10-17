@@ -56,8 +56,8 @@ export default function BeritaDetail() {
 
       <section className="relative overflow-hidden bg-primary text-primary-foreground">
         <div className="container relative flex flex-col gap-3 py-10 sm:py-14">
-          <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-primary-foreground/80">
-            <span className="rounded-full bg-primary-foreground/15 px-3 py-1 font-semibold uppercase tracking-wide">
+          <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-primary-foreground">
+            <span className="rounded-full border border-primary-foreground/40 px-3 py-1 font-semibold uppercase tracking-wide">
               {item.category}
             </span>
             <span aria-hidden="true">·</span>
@@ -68,7 +68,7 @@ export default function BeritaDetail() {
           <h1 className="text-2xl font-bold tracking-tight sm:text-3xl lg:text-4xl">
             {item.title}
           </h1>
-          <p className="max-w-2xl text-sm text-primary-foreground/85 sm:text-base">
+          <p className="max-w-2xl text-sm text-primary-foreground sm:text-base">
             {item.excerpt}
           </p>
         </div>

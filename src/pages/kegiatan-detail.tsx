@@ -64,13 +64,13 @@ export default function KegiatanDetail() {
       {/* Hero with cover */}
       <section className="relative overflow-hidden bg-primary text-primary-foreground">
         <div className="container relative flex flex-col gap-3 py-10 sm:py-14">
-          <span className="w-fit rounded-full bg-primary-foreground/15 px-3 py-1 text-xs font-semibold uppercase tracking-wide">
+          <span className="w-fit rounded-full border border-primary-foreground/40 px-3 py-1 text-xs font-semibold uppercase tracking-wide">
             {ACTIVITY_CATEGORY_LABELS[activity.category]}
           </span>
           <h1 className="text-2xl font-bold tracking-tight sm:text-3xl lg:text-4xl">
             {activity.title}
           </h1>
-          <p className="max-w-2xl text-sm text-primary-foreground/85 sm:text-base">
+          <p className="max-w-2xl text-sm text-primary-foreground sm:text-base">
             {activity.excerpt}
           </p>
         </div>

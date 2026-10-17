@@ -17,13 +17,13 @@ export function PublicPageHero({ eyebrow, title, description, children }: Public
       <IslamicPattern className="text-primary-foreground" intensity={0.12} />
       <div className="container relative space-y-2 py-10 sm:py-14">
         {eyebrow ? (
-          <p className="text-xs font-semibold uppercase tracking-widest text-primary-foreground/75">
+          <p className="text-xs font-semibold uppercase tracking-widest text-primary-foreground">
             {eyebrow}
           </p>
         ) : null}
         <h1 className="text-2xl font-bold tracking-tight sm:text-3xl lg:text-4xl">{title}</h1>
         {description ? (
-          <p className="max-w-2xl text-sm text-primary-foreground/85 sm:text-base">{description}</p>
+          <p className="max-w-2xl text-sm text-primary-foreground sm:text-base">{description}</p>
         ) : null}
         {children ? <div className="pt-2">{children}</div> : null}
       </div>

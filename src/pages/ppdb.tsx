@@ -353,12 +353,12 @@ export default function Ppdb() {
         description="Pendaftaran online melalui formulir berikut; panitia menghubungi wali setelah berkas lengkap."
       >
         {info?.openUntil ? (
-          <div className="w-fit rounded-lg bg-primary-foreground/15 px-4 py-2 text-sm">
+          <div className="w-fit rounded-lg border border-primary-foreground/40 px-4 py-2 text-sm">
             <div className="flex items-center gap-2 font-semibold">
               <CalendarDays className="h-4 w-4" aria-hidden="true" />
               Pendaftaran tahun ajaran {info.academicYear}
             </div>
-            <p className="text-primary-foreground/85">
+            <p className="text-primary-foreground">
               Dibuka sampai {formatTanggal(info.openUntil)}
             </p>
           </div>
