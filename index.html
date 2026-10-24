@@ -32,7 +32,40 @@
     </script>
   </head>
   <body>
-    <div id="root"></div>
+    <div id="root">
+  <div class="flex min-h-screen flex-col">
+    <a href="#konten-utama" class="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-50 focus:rounded-md focus:bg-primary focus:px-4 focus:py-2 focus:text-primary-foreground">Lewati ke konten utama</a>
+    <header class="sticky top-0 z-40 border-b bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/80">
+      <div class="container flex h-16 items-center justify-between gap-3">
+        <a href="/" class="flex items-center rounded-md" aria-label="Rumah Tahfiz Qur'an Salsabil Sinaa — Beranda">
+          <span class="inline-flex items-center gap-2">
+            <span class="relative shrink-0" style="width:36px;height:36px">
+              <img src="/logo.jpg" alt="" width="36" height="36" class="h-full w-full rounded-md object-contain" />
+            </span>
+            <span class="hidden text-base font-extrabold tracking-tight text-primary sm:inline">Salsabil Sinaa</span>
+          </span>
+        </a>
+        <nav aria-label="Menu utama" class="hidden lg:block">
+          <ul class="flex items-center gap-1">
+            <li><a class="block rounded-md px-3 py-2 text-sm font-medium transition-colors hover:bg-secondary hover:text-primary" href="/">Beranda</a></li>
+            <li><a class="block rounded-md px-3 py-2 text-sm font-medium transition-colors hover:bg-secondary hover:text-primary" href="/tentang">Tentang</a></li>
+            <li><a class="block rounded-md px-3 py-2 text-sm font-medium transition-colors hover:bg-secondary hover:text-primary" href="/visi-misi">Visi &amp; Misi</a></li>
+            <li><a class="block rounded-md px-3 py-2 text-sm font-medium transition-colors hover:bg-secondary hover:text-primary" href="/program">Program</a></li>
+            <li><a class="block rounded-md px-3 py-2 text-sm font-medium transition-colors hover:bg-secondary hover:text-primary" href="/kegiatan">Kegiatan</a></li>
+            <li><a class="block rounded-md px-3 py-2 text-sm font-medium transition-colors hover:bg-secondary hover:text-primary" href="/berita">Berita</a></li>
+            <li><a class="block rounded-md px-3 py-2 text-sm font-medium transition-colors hover:bg-secondary hover:text-primary" href="/galeri">Galeri</a></li>
+            <li><a class="block rounded-md px-3 py-2 text-sm font-medium transition-colors hover:bg-secondary hover:text-primary" href="/ppdb">PPDB</a></li>
+            <li><a class="block rounded-md px-3 py-2 text-sm font-medium transition-colors hover:bg-secondary hover:text-primary" href="/kontak">Kontak</a></li>
+          </ul>
+        </nav>
+        <div class="flex items-center gap-1">
+          <a href="/login" class="inline-flex h-9 items-center justify-center rounded-md bg-primary px-3 text-sm font-medium text-primary-foreground">Login</a>
+        </div>
+      </div>
+    </header>
+    <main id="konten-utama" class="flex-1" tabindex="-1"></main>
+  </div>
+</div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

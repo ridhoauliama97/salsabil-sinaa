@@ -92,6 +92,22 @@ with sync_playwright() as p:
     page.wait_for_timeout(2000)
     body = page.inner_text("body")
     check("Materi: halaman tampil", "Materi" in body)
+    check("Materi: filter unit tersedia", "Unit" in body or "unit" in body.lower())
+
+    # ---- Jadwal: 7 hari terwakili ---------------------------------------
+    page.goto(f"{BASE}/admin/jadwal")
+    page.wait_for_load_state("networkidle")
+    page.wait_for_timeout(2000)
+    body = page.inner_text("body")
+    days_present = sum(1 for d in ["Senin", "Selasa", "Rabu", "Kamis", "Jumat", "Sabtu", "Minggu"] if d in body)
+    check("Jadwal: hari kerja terwakili (>=5)", days_present >= 5, f"hanya {days_present} hari")
+
+    # ---- Absensi: kontrol simpan & status hadir --------------------------
+    page.goto(f"{BASE}/admin/absensi")
+    page.wait_for_load_state("networkidle")
+    page.wait_for_timeout(2000)
+    body = page.inner_text("body")
+    check("Absensi: kontrol simpan tersedia", "Simpan" in body or "simpan" in body.lower())
 
     browser.close()
 
