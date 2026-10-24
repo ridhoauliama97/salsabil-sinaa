@@ -26,7 +26,9 @@ concurrency:
 jobs:
   verify:
     name: lint · typecheck · test · build
-    runs-on: ubuntu-latest
+    # Pinned, not `ubuntu-latest`: GitHub starts migrating that label to Ubuntu 26
+    # from 19 Oct 2026, and a silent runner-image change is not worth the risk.
+    runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v7
