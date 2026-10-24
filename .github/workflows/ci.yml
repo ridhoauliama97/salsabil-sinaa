@@ -1,0 +1,43 @@
+# CI only — deployment is owned by the Vercel ↔ GitHub integration, which
+# builds and promotes every push to `main` on its own. Nothing here needs a
+# secret: the build degrades to the static `src/content/*` fallback when the
+# `VITE_SUPABASE_*` vars are absent (`supabaseReady === false`), and the tests
+# stub their own data.
+#
+# Node 24 matches the Vercel project's `24.x` setting, so a green run here and
+# a Vercel build exercise the same runtime.
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# A new push to the same ref makes the previous run obsolete.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verify:
+    name: lint · typecheck · test · build
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+
+      - run: npm ci
+
+      # Same script as the local gate on purpose: lint → typecheck → test →
+      # build in one order, so CI can never diverge from `npm run verify`.
+      - run: npm run verify
