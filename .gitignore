@@ -32,3 +32,44 @@ npm-debug.log*
 graphify-out/
 .vercel
 .env*
+
+# Sensitive / raw artifacts — never commit.
+*.pem
+*.key
+*.p12
+*.pfx
+*.crt
+*.cer
+*.der
+*.jks
+*.keystore
+
+# Database dumps / backups (migrations in supabase/migrations ARE committed).
+*.dump
+*.backup
+*.sql.gz
+*.sql.bak
+
+# Playwright / E2E artifacts.
+playwright-report/
+test-results/
+*.webm
+*.zip
+trace.zip
+
+# Python
+__pycache__/
+*.pyc
+*.pyo
+
+# Temp / scratch
+*.tmp
+*.bak
+*.orig
+*.swp
+*.swo
+
+# Supabase local extras
+supabase/.env
+supabase/.temp/
+supabase/.branches/
