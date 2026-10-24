@@ -2,7 +2,7 @@ import { lazy, Suspense } from "react";
 
 import { cn } from "@/lib/utils";
 
-export const LOGO_SRC = "/logo.svg";
+export const LOGO_SRC = "/logo.jpg";
 
 /**
  * Uploaded variant of the mark, code-split so `content-api` (and react-query)
