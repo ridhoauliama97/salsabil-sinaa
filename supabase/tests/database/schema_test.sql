@@ -6,7 +6,7 @@
 
 begin;
 
-select plan(58);
+select plan(55);
 
 -- ---------------------------------------------------------------------------
 -- Regression: duplicate `students_gender_check` constraint aborted migration
@@ -168,8 +168,8 @@ insert into public.academic_years (name, start_date, end_date)
 insert into public.classes (unit_id, academic_year_id, name)
   select u.id, a.id, 'Kelas Keuangan' from public.units u, public.academic_years a
   where u.code = 'TPA_F' and a.name = '2026/2027 Keuangan';
-insert into public.students (class_id, nis, full_name, gender)
-  select c.id, 'NIS-KEU', 'Santri Keuangan', 'L'
+insert into public.students (class_id, nis, full_name, gender, status)
+  select c.id, 'NIS-KEU', 'Santri Keuangan', 'L', 'nonaktif'
   from public.classes c where c.name = 'Kelas Keuangan';
 insert into public.fee_types (code, name, amount, frequency)
   values ('SPP_UJI', 'SPP Uji', 450000, 'bulanan');
@@ -350,15 +350,15 @@ select set_eq(
 );
 select set_eq(
   $$ select count(*)::int from public.announcements $$,
-  $$ values (3::int) $$, 'seed memuat 3 pengumuman'
+  $$ values (6::int) $$, 'seed memuat 6 pengumuman'
 );
 select set_eq(
   $$ select count(*)::int from public.admissions $$,
-  $$ values (3::int) $$, 'seed memuat 3 pendaftar PPDB contoh'
+  $$ values (4::int) $$, 'seed memuat 4 pendaftar PPDB contoh'
 );
 select set_eq(
   $$ select count(*)::int from public.contact_messages $$,
-  $$ values (3::int) $$, 'seed memuat 3 pesan kontak contoh'
+  $$ values (5::int) $$, 'seed memuat 5 pesan kontak contoh'
 );
 -- All four single-row tables must be filled: the union yields exactly one
 -- row when every one of them has one.
